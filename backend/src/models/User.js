@@ -17,7 +17,7 @@ const userSchema = new mongoose.Schema(
       type:     String,
       required: [true, "Le mot de passe est requis"],
       minlength: [6, "Minimum 6 caracteres"],
-      select:   false, 
+      select:   false,
     },
     role: {
       type:    String,
@@ -27,7 +27,7 @@ const userSchema = new mongoose.Schema(
     actif: { type: Boolean, default: true },
   },
   {
-    timestamps: true, 
+    timestamps: true,
   }
 );
 
