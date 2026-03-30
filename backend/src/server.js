@@ -1,9 +1,7 @@
-const express        = require("express");
-const cors           = require("cors");
-const helmet         = require("helmet");
-const morgan         = require("morgan");
-const rateLimit      = require("express-rate-limit");
-const mongoSanitize  = require("express-mongo-sanitize");
+const express       = require("express");
+const cors          = require("cors");
+const helmet        = require("helmet");
+const morgan        = require("morgan");
 require("dotenv").config();
 
 const connectDB = require("./config/db");
@@ -19,11 +17,20 @@ app.use(cors({
   credentials: true,
 }));
 
+app.use(morgan("dev"));
+
+// ✅ IMPORTANT : body parsers AVANT rate limiters (fix Express 5 + express-rate-limit)
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true }));
+
+// ✅ Rate limiters après les parsers
+const rateLimit = require("express-rate-limit");
+
 const limiterGlobal = rateLimit({
   windowMs: 15 * 60 * 1000,
   max:      100,
   message:  { success: false, message: "Trop de requetes, reessayez dans 15 minutes" },
-  standardHeaders: true,
+  standardHeaders: "draft-7",
   legacyHeaders:   false,
 });
 
@@ -31,15 +38,12 @@ const limiterAuth = rateLimit({
   windowMs: 15 * 60 * 1000,
   max:      10,
   message:  { success: false, message: "Trop de tentatives, reessayez dans 15 minutes" },
-  standardHeaders: true,
+  standardHeaders: "draft-7",
   legacyHeaders:   false,
 });
 
 app.use(limiterGlobal);
-app.use(morgan("dev"));
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true }));
-app.use(mongoSanitize());
+
 app.use("/uploads", express.static("uploads"));
 
 app.get("/health", (req, res) =>
