@@ -16,14 +16,26 @@ const StatutForm = ({ onSubmit, loading, onCancel }) => {
   });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <Select label="Nouveau statut" required options={OPTIONS_STATUT}
-        error={errors.statut?.message} {...register('statut', { required: 'Requis' })} />
-      <Textarea label="Commentaire (optionnel)" placeholder="Message pour l'étudiant..."
-        {...register('commentaireAgent')} />
-      <div className="flex gap-3">
-        <Button type="submit" loading={loading} className="flex-1 justify-center">Confirmer</Button>
-        <Button type="button" variant="secondary" onClick={onCancel}>Annuler</Button>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <Select
+        label="Nouveau statut"
+        required
+        options={OPTIONS_STATUT}
+        error={errors.statut?.message}
+        {...register('statut', { required: 'Requis' })}
+      />
+      <Textarea
+        label="Commentaire (optionnel)"
+        placeholder="Message pour l'étudiant..."
+        {...register('commentaireAgent')}
+      />
+      <div className="flex gap-3 pt-2">
+        <Button type="submit" loading={loading} className="flex-1">
+          Confirmer
+        </Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>
+          Annuler
+        </Button>
       </div>
     </form>
   );

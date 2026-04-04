@@ -1,8 +1,8 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { FiUpload, FiX } from 'react-icons/fi';
+import { FiUpload, FiX, FiFile } from 'react-icons/fi';
 import Select from '../ui/Select';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
@@ -14,8 +14,8 @@ const schema = z.object({
 });
 
 const DemandeForm = ({ onSubmit, loading, defaultValues, error }) => {
-  const fileRef = useRef(null);
-  const [fichier, setFichier] = React.useState(null);
+  const fileRef            = useRef(null);
+  const [fichier, setFichier] = useState(null);
 
   const { register, handleSubmit, watch, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
@@ -31,53 +31,98 @@ const DemandeForm = ({ onSubmit, loading, defaultValues, error }) => {
 
   const handleFormSubmit = (data) => {
     const fd = new FormData();
-    fd.append('type',        data.type);
+    fd.append('type', data.type);
     fd.append('description', data.description);
     if (fichier) fd.append('fichierJoint', fichier);
     onSubmit(fd);
   };
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-5">
+    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>
+        <div
+          className="text-xs text-red-700 px-3 py-2.5"
+          style={{ background: '#FEF2F2', borderLeft: '3px solid #EF4444' }}
+        >
+          {error}
+        </div>
       )}
 
-      <Select label="Type de demande" required options={[{ value: '', label: 'Sélectionner...' }, ...TYPES_DEMANDE]}
-        error={errors.type?.message} {...register('type')} />
+      <Select
+        label="Type de demande"
+        required
+        options={[{ value: '', label: 'Sélectionner...' }, ...TYPES_DEMANDE]}
+        error={errors.type?.message}
+        {...register('type')}
+      />
 
       <div>
-        <Textarea label="Description" required placeholder="Décrivez votre demande en détail..."
-          error={errors.description?.message} {...register('description')} />
-        <p className="text-xs text-secondary-400 mt-1 text-right">{description.length}/500</p>
+        <Textarea
+          label="Description"
+          required
+          placeholder="Décrivez votre demande en détail..."
+          error={errors.description?.message}
+          {...register('description')}
+        />
+        <div className="flex justify-end mt-1.5">
+          <span className="text-[10px] text-issatso-muted font-mono">
+            {description.length}<span className="opacity-40">/500</span>
+          </span>
+        </div>
       </div>
 
-      {/* Upload fichier */}
+      {/* File upload */}
       <div>
-        <label className="label">Pièce jointe (optionnel)</label>
-        <div className="border-2 border-dashed border-secondary-200 rounded-lg p-4 text-center hover:border-primary-400 transition-colors cursor-pointer"
-          onClick={() => fileRef.current?.click()}>
+        <label className="label">Pièce jointe <span className="normal-case tracking-normal text-issatso-muted">(optionnel)</span></label>
+        <div
+          className="flex items-center justify-between px-4 py-3 cursor-pointer transition-colors"
+          style={{
+            border: fichier ? '1px solid #5B8DB8' : '1px dashed #C8C2BA',
+            background: fichier ? '#EBF3FB' : 'transparent',
+          }}
+          onClick={() => fileRef.current?.click()}
+          onMouseEnter={e => { if (!fichier) e.currentTarget.style.borderColor = '#5B8DB8'; }}
+          onMouseLeave={e => { if (!fichier) e.currentTarget.style.borderColor = '#C8C2BA'; }}
+        >
           {fichier ? (
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-secondary-700 truncate">{fichier.name}</p>
-              <button type="button" onClick={(e) => { e.stopPropagation(); setFichier(null); }}
-                className="p-1 hover:bg-secondary-100 rounded text-secondary-500">
-                <FiX className="w-4 h-4" />
+            <>
+              <div className="flex items-center gap-2">
+                <FiFile className="w-3.5 h-3.5 text-issatso-steel" />
+                <span className="text-xs text-issatso-navy truncate max-w-[200px]">{fichier.name}</span>
+              </div>
+              <button
+                type="button"
+                onClick={e => { e.stopPropagation(); setFichier(null); }}
+                className="p-1 text-issatso-muted hover:text-issatso-navy transition-colors"
+                style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+              >
+                <FiX className="w-3.5 h-3.5" />
               </button>
-            </div>
+            </>
           ) : (
-            <div className="flex flex-col items-center gap-2">
-              <FiUpload className="w-6 h-6 text-secondary-400" />
-              <p className="text-sm text-secondary-500">Cliquer pour ajouter un fichier</p>
-              <p className="text-xs text-secondary-400">PDF, JPG, PNG — max 5 Mo</p>
+            <div className="flex items-center gap-3 w-full">
+              <FiUpload className="w-3.5 h-3.5 text-issatso-muted shrink-0" />
+              <div>
+                <p className="text-xs text-issatso-navy">Cliquer pour ajouter un fichier</p>
+                <p className="text-[10px] text-issatso-muted mt-0.5">PDF, JPG, PNG — max 5 Mo</p>
+              </div>
             </div>
           )}
         </div>
-        <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={handleFileChange} />
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".pdf,.jpg,.jpeg,.png"
+          className="hidden"
+          onChange={handleFileChange}
+        />
       </div>
 
-      <div className="flex gap-3 pt-2">
-        <Button type="submit" loading={loading} className="flex-1 justify-center">Soumettre la demande</Button>
+      <div className="pt-1">
+        <Button type="submit" loading={loading} className="w-full">
+          Soumettre la demande
+        </Button>
       </div>
     </form>
   );
