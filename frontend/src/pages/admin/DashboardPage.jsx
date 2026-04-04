@@ -1,11 +1,11 @@
 import React from 'react';
 import {
   BarChart, Bar, PieChart, Pie, Cell, LineChart, Line,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
 import {
   FiFileText, FiClock, FiCheckCircle, FiXCircle,
-  FiUsers, FiTrendingUp, FiRefreshCw
+  FiUsers, FiTrendingUp, FiRefreshCw,
 } from 'react-icons/fi';
 import useStats from '../../hooks/useStats';
 import PageHeader from '../../components/layout/PageHeader';
@@ -15,21 +15,33 @@ import Spinner from '../../components/ui/Spinner';
 import Button from '../../components/ui/Button';
 import { labelStatut, labelType } from '../../utils/helpers';
 
+/* ── Brand palette for charts ── */
 const COLORS_STATUT = {
-  en_attente: '#f59e0b',
-  en_cours:   '#3b82f6',
-  traitee:    '#10b981',
-  refusee:    '#ef4444',
+  en_attente: '#D97706',
+  en_cours:   '#5B8DB8',
+  traitee:    '#16A34A',
+  refusee:    '#DC2626',
 };
-const COLORS_TYPE = ['#6366f1','#8b5cf6','#06b6d4','#f97316'];
+const COLORS_TYPE = ['#5B8DB8', '#1B2D42', '#8BB4D4', '#3D607F'];
 
+/* ── Custom tooltip ── */
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-white border border-secondary-200 rounded-lg px-3 py-2 shadow-md text-sm">
-      <p className="font-medium text-secondary-700 mb-1">{label}</p>
+    <div
+      className="bg-white px-4 py-3 text-xs"
+      style={{ border: '1px solid #EDE9E4', boxShadow: '0 4px 16px rgba(27,45,66,0.1)' }}
+    >
+      <p className="font-semibold text-issatso-navy mb-2 uppercase tracking-wide text-[10px]">
+        {label}
+      </p>
       {payload.map((p, i) => (
-        <p key={i} style={{ color: p.color }} className="text-xs">{p.name} : <strong>{p.value}</strong></p>
+        <p key={i} className="flex items-center gap-2" style={{ color: p.color }}>
+          <span
+            style={{ display: 'inline-block', width: 8, height: 8, background: p.color }}
+          />
+          {p.name} : <strong>{p.value}</strong>
+        </p>
       ))}
     </div>
   );
@@ -39,8 +51,15 @@ const DashboardPage = () => {
   const { stats, loading, error } = useStats();
 
   if (loading) return <div className="p-8"><Spinner text="Chargement du dashboard..." /></div>;
-  if (error)   return <div className="p-8 text-red-600">{error}</div>;
-  if (!stats)  return null;
+  if (error)   return (
+    <div
+      className="m-8 px-5 py-4 text-xs text-red-700"
+      style={{ background: '#FEF2F2', borderLeft: '3px solid #DC2626' }}
+    >
+      {error}
+    </div>
+  );
+  if (!stats) return null;
 
   const { kpis, parStatut, parType, parMois, tempsTraitement } = stats;
 
@@ -56,67 +75,80 @@ const DashboardPage = () => {
     fill:  COLORS_TYPE[i % COLORS_TYPE.length],
   }));
 
-  const dataMois = (parMois || []).map(m => ({
-    name:  m.label,
-    Demandes: m.count,
-  }));
-
+  const dataMois  = (parMois || []).map(m => ({ name: m.label, Demandes: m.count }));
   const dataUsers = (stats.utilisateurs?.parRole || []).map(r => ({
     name:  r.role.replace('_', ' '),
     value: r.count,
   }));
 
+  const axisStyle = { fontSize: 10, fill: '#B0A898', fontFamily: 'IBM Plex Sans' };
+  const gridStyle = { stroke: '#F0EDE8', strokeDasharray: '0' };
+
   return (
-    <div className="p-8 space-y-6">
+    <div className="p-8" style={{ background: '#F0EDE8', minHeight: '100vh' }}>
+
       <PageHeader
-        title="Dashboard administrateur"
-        subtitle="Statistiques en temps réel du système"
+        title="Dashboard"
+        subtitle={`Statistiques en temps réel — ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`}
         action={
-          <Button variant="secondary" size="sm" icon={FiRefreshCw} onClick={() => window.location.reload()}>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={FiRefreshCw}
+            onClick={() => window.location.reload()}
+          >
             Actualiser
           </Button>
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        <KpiCard title="Total demandes"  value={kpis.totalDemandes}  icon={FiFileText}    color="blue" />
-        <KpiCard title="En attente"      value={kpis.enAttente}      icon={FiClock}       color="yellow" />
-        <KpiCard title="En cours"        value={kpis.enCours}        icon={FiTrendingUp}  color="blue" />
-        <KpiCard title="Traitées"        value={kpis.traitees}       icon={FiCheckCircle} color="green" />
-        <KpiCard title="Refusées"        value={kpis.refusees}       icon={FiXCircle}     color="red" />
-        <KpiCard title="Utilisateurs"    value={kpis.totalUsers}     icon={FiUsers}       color="purple" />
+      {/* ── 6 KPI cards ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-3">
+        <KpiCard title="Total"      value={kpis.totalDemandes}  icon={FiFileText}    color="blue" />
+        <KpiCard title="En attente" value={kpis.enAttente}      icon={FiClock}       color="yellow" />
+        <KpiCard title="En cours"   value={kpis.enCours}        icon={FiTrendingUp}  color="blue" />
+        <KpiCard title="Traitées"   value={kpis.traitees}       icon={FiCheckCircle} color="green" />
+        <KpiCard title="Refusées"   value={kpis.refusees}       icon={FiXCircle}     color="red" />
+        <KpiCard title="Utilisateurs" value={kpis.totalUsers}   icon={FiUsers}       color="purple" />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* ── 2 summary KPIs ── */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
         <KpiCard
           title="Taux de traitement"
           value={`${kpis.tauxTraitement}%`}
-          subtitle="demandes traitées ou refusées"
+          subtitle="Demandes traitées ou refusées"
           icon={FiTrendingUp}
           color="green"
         />
         <KpiCard
-          title="Délai moyen de traitement"
-          value={tempsTraitement?.moyenneJours != null ? `${tempsTraitement.moyenneJours} jours` : '—'}
-          subtitle={tempsTraitement?.total ? `Sur ${tempsTraitement.total} demandes traitées` : 'Pas encore de données'}
+          title="Délai moyen"
+          value={tempsTraitement?.moyenneJours != null
+            ? `${tempsTraitement.moyenneJours}j`
+            : '—'}
+          subtitle={tempsTraitement?.total
+            ? `Sur ${tempsTraitement.total} demandes traitées`
+            : 'Pas encore de données'}
           icon={FiClock}
           color="blue"
         />
       </div>
 
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* ── Charts row 1 ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
 
         <Card title="Répartition par statut">
           {dataStatut.length > 0 ? (
-            <ResponsiveContainer width="100%" height={260}>
+            <ResponsiveContainer width="100%" height={240}>
               <PieChart>
                 <Pie
                   data={dataStatut}
                   cx="50%" cy="50%"
-                  outerRadius={90}
+                  outerRadius={82}
                   dataKey="value"
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  label={({ name, percent }) =>
+                    `${name} ${(percent * 100).toFixed(0)}%`
+                  }
                   labelLine={false}
                 >
                   {dataStatut.map((entry, i) => (
@@ -124,21 +156,29 @@ const DashboardPage = () => {
                   ))}
                 </Pie>
                 <Tooltip content={<CustomTooltip />} />
-                <Legend />
+                <Legend
+                  iconType="square"
+                  iconSize={8}
+                  wrapperStyle={{ fontSize: 10, fontFamily: 'IBM Plex Sans' }}
+                />
               </PieChart>
             </ResponsiveContainer>
-          ) : <p className="text-sm text-secondary-400 py-8 text-center">Pas de données</p>}
+          ) : (
+            <p className="text-[10px] uppercase tracking-widest text-issatso-muted py-10 text-center">
+              Pas de données
+            </p>
+          )}
         </Card>
 
         <Card title="Répartition par type de demande">
           {dataType.length > 0 ? (
-            <ResponsiveContainer width="100%" height={260}>
+            <ResponsiveContainer width="100%" height={240}>
               <PieChart>
                 <Pie
                   data={dataType}
                   cx="50%" cy="50%"
-                  innerRadius={55}
-                  outerRadius={90}
+                  innerRadius={52}
+                  outerRadius={82}
                   dataKey="value"
                   paddingAngle={3}
                 >
@@ -147,89 +187,122 @@ const DashboardPage = () => {
                   ))}
                 </Pie>
                 <Tooltip content={<CustomTooltip />} />
-                <Legend />
+                <Legend
+                  iconType="square"
+                  iconSize={8}
+                  wrapperStyle={{ fontSize: 10, fontFamily: 'IBM Plex Sans' }}
+                />
               </PieChart>
             </ResponsiveContainer>
-          ) : <p className="text-sm text-secondary-400 py-8 text-center">Pas de données</p>}
+          ) : (
+            <p className="text-[10px] uppercase tracking-widest text-issatso-muted py-10 text-center">
+              Pas de données
+            </p>
+          )}
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* ── Charts row 2 ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
 
-        <Card title="Évolution mensuelle des demandes">
+        <Card title="Évolution mensuelle">
           {dataMois.length > 0 ? (
-            <ResponsiveContainer width="100%" height={260}>
-              <LineChart data={dataMois} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} allowDecimals={false} />
+            <ResponsiveContainer width="100%" height={240}>
+              <LineChart data={dataMois} margin={{ top: 8, right: 16, left: -8, bottom: 0 }}>
+                <CartesianGrid {...gridStyle} />
+                <XAxis dataKey="name" tick={axisStyle} />
+                <YAxis tick={axisStyle} allowDecimals={false} />
                 <Tooltip content={<CustomTooltip />} />
                 <Line
                   type="monotone"
                   dataKey="Demandes"
-                  stroke="#3b82f6"
-                  strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#3b82f6' }}
-                  activeDot={{ r: 6 }}
+                  stroke="#5B8DB8"
+                  strokeWidth={2}
+                  dot={{ r: 3, fill: '#5B8DB8', strokeWidth: 0 }}
+                  activeDot={{ r: 5, strokeWidth: 0 }}
                 />
               </LineChart>
             </ResponsiveContainer>
-          ) : <p className="text-sm text-secondary-400 py-8 text-center">Pas de données</p>}
+          ) : (
+            <p className="text-[10px] uppercase tracking-widest text-issatso-muted py-10 text-center">
+              Pas de données
+            </p>
+          )}
         </Card>
 
         <Card title="Utilisateurs par rôle">
           {dataUsers.length > 0 ? (
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={dataUsers} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} allowDecimals={false} />
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={dataUsers} margin={{ top: 8, right: 16, left: -8, bottom: 0 }}>
+                <CartesianGrid {...gridStyle} />
+                <XAxis dataKey="name" tick={axisStyle} />
+                <YAxis tick={axisStyle} allowDecimals={false} />
                 <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="value" name="Utilisateurs" radius={[6, 6, 0, 0]}>
+                <Bar dataKey="value" name="Utilisateurs" radius={[0, 0, 0, 0]} maxBarSize={40}>
                   {dataUsers.map((_, i) => (
                     <Cell key={i} fill={COLORS_TYPE[i % COLORS_TYPE.length]} />
                   ))}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          ) : <p className="text-sm text-secondary-400 py-8 text-center">Pas de données</p>}
+          ) : (
+            <p className="text-[10px] uppercase tracking-widest text-issatso-muted py-10 text-center">
+              Pas de données
+            </p>
+          )}
         </Card>
       </div>
 
+      {/* ── Summary table ── */}
       <Card title="Récapitulatif par statut">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-secondary-100">
-                <th className="text-left py-2 font-medium text-secondary-600">Statut</th>
-                <th className="text-right py-2 font-medium text-secondary-600">Nombre</th>
-                <th className="text-right py-2 font-medium text-secondary-600">Pourcentage</th>
+        <table className="w-full text-xs">
+          <thead>
+            <tr style={{ borderBottom: '2px solid #EDE9E4' }}>
+              <th className="text-left pb-3 text-[10px] font-semibold uppercase tracking-[1px] text-issatso-muted">
+                Statut
+              </th>
+              <th className="text-right pb-3 text-[10px] font-semibold uppercase tracking-[1px] text-issatso-muted">
+                Nombre
+              </th>
+              <th className="text-right pb-3 text-[10px] font-semibold uppercase tracking-[1px] text-issatso-muted">
+                Pourcentage
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {dataStatut.map((s, i) => (
+              <tr
+                key={i}
+                className="transition-colors"
+                style={{ borderBottom: '1px solid #F5F2EF' }}
+                onMouseEnter={e  => e.currentTarget.style.background = '#FAFAF8'}
+                onMouseLeave={e  => e.currentTarget.style.background = 'transparent'}
+              >
+                <td className="py-3 flex items-center gap-3">
+                  <span style={{ display: 'block', width: 2, height: 14, background: s.fill }} />
+                  <span className="text-issatso-navy">{s.name}</span>
+                </td>
+                <td className="py-3 text-right font-medium text-issatso-navy">{s.value}</td>
+                <td className="py-3 text-right text-issatso-muted">
+                  {kpis.totalDemandes > 0
+                    ? `${((s.value / kpis.totalDemandes) * 100).toFixed(1)}%`
+                    : '0%'}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {dataStatut.map((s, i) => (
-                <tr key={i} className="border-b border-secondary-50 hover:bg-secondary-50/50">
-                  <td className="py-3 flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: s.fill }} />
-                    {s.name}
-                  </td>
-                  <td className="py-3 text-right font-medium">{s.value}</td>
-                  <td className="py-3 text-right text-secondary-500">
-                    {kpis.totalDemandes > 0
-                      ? `${((s.value / kpis.totalDemandes) * 100).toFixed(1)}%`
-                      : '0%'}
-                  </td>
-                </tr>
-              ))}
-              <tr className="bg-secondary-50">
-                <td className="py-3 font-semibold">Total</td>
-                <td className="py-3 text-right font-semibold">{kpis.totalDemandes}</td>
-                <td className="py-3 text-right font-semibold">100%</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+            ))}
+            <tr style={{ borderTop: '2px solid #EDE9E4' }}>
+              <td className="pt-3 text-[10px] font-semibold uppercase tracking-[1px] text-issatso-navy">
+                Total
+              </td>
+              <td className="pt-3 text-right font-semibold text-issatso-navy">
+                {kpis.totalDemandes}
+              </td>
+              <td className="pt-3 text-right font-semibold text-issatso-navy">100%</td>
+            </tr>
+          </tbody>
+        </table>
       </Card>
+
     </div>
   );
 };

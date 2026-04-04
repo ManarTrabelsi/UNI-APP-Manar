@@ -27,12 +27,17 @@ const UsersPage = () => {
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await usersService.tous({ search: searchDebounce, role: roleFilter, page, limit: 12 });
+      const { data } = await usersService.tous({
+        search: searchDebounce, role: roleFilter, page, limit: 12,
+      });
       setUsers(data.users);
       setTotal(data.total);
       setTotalPages(data.totalPages);
-    } catch { toast.error('Erreur chargement'); }
-    finally { setLoading(false); }
+    } catch {
+      toast.error('Erreur chargement');
+    } finally {
+      setLoading(false);
+    }
   }, [searchDebounce, roleFilter, page]);
 
   useEffect(() => { fetchUsers(); }, [fetchUsers]);
@@ -55,77 +60,150 @@ const UsersPage = () => {
   };
 
   return (
-    <div className="p-8">
-      <PageHeader title="Gestion des utilisateurs" subtitle={`${total} utilisateur${total > 1 ? 's' : ''} au total`} />
+    <div className="p-8" style={{ background: '#F0EDE8', minHeight: '100vh' }}>
+      <PageHeader
+        title="Utilisateurs"
+        subtitle={`${total} membre${total > 1 ? 's' : ''} enregistré${total > 1 ? 's' : ''}`}
+      />
 
+      {/* ── Filters ── */}
       <div className="flex flex-wrap gap-3 mb-6">
-        <div className="relative flex-1 min-w-48">
-          <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary-400" />
-          <input type="text" placeholder="Rechercher..." value={search}
-            onChange={(e) => { setSearch(e.target.value); resetPage(); }}
-            className="input-field pl-9" />
+        <div className="relative flex-1 min-w-[200px]">
+          <FiSearch
+            className="absolute left-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-issatso-muted"
+          />
+          <input
+            type="text"
+            placeholder="Rechercher un utilisateur..."
+            value={search}
+            onChange={e => { setSearch(e.target.value); resetPage(); }}
+            className="input-field pl-5"
+          />
         </div>
-        <div className="w-44">
-          <Select options={ROLES_OPTIONS} value={roleFilter}
-            onChange={(e) => { setRoleFilter(e.target.value); resetPage(); }} />
+        <div className="w-48">
+          <Select
+            options={ROLES_OPTIONS}
+            value={roleFilter}
+            onChange={e => { setRoleFilter(e.target.value); resetPage(); }}
+          />
         </div>
       </div>
 
       {loading && <Spinner />}
-      {!loading && users.length === 0 && <EmptyState title="Aucun utilisateur" />}
+      {!loading && users.length === 0 && (
+        <EmptyState title="Aucun utilisateur" description="Aucun utilisateur ne correspond à la recherche." />
+      )}
 
       {!loading && users.length > 0 && (
-        <div className="card p-0 overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-secondary-50 border-b border-secondary-100">
-              <tr>
-                <th className="text-left px-6 py-3 font-medium text-secondary-600">Utilisateur</th>
-                <th className="text-left px-4 py-3 font-medium text-secondary-600">Rôle</th>
-                <th className="text-left px-4 py-3 font-medium text-secondary-600">Statut</th>
-                <th className="text-left px-4 py-3 font-medium text-secondary-600">Inscrit le</th>
-                <th className="text-right px-6 py-3 font-medium text-secondary-600">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-secondary-50">
-              {users.map((u) => (
-                <tr key={u._id} className="hover:bg-secondary-50/50 transition-colors">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-primary-100 text-primary-700 rounded-full flex items-center justify-center text-xs font-bold shrink-0">
-                        {getInitiales(u.nom, u.prenom)}
-                      </div>
-                      <div>
-                        <p className="font-medium text-secondary-900">{u.prenom} {u.nom}</p>
-                        <p className="text-xs text-secondary-400">{u.email}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-4"><Badge type="role" value={u.role} /></td>
-                  <td className="px-4 py-4">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${u.actif ? 'bg-green-100 text-green-700' : 'bg-secondary-100 text-secondary-500'}`}>
-                      {u.actif ? 'Actif' : 'Désactivé'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-4 text-secondary-500">{formatDate(u.createdAt)}</td>
-                  <td className="px-6 py-4">
-                    <div className="flex justify-end gap-2">
-                      <button onClick={() => handleToggleActif(u._id)} title={u.actif ? 'Désactiver' : 'Activer'}
-                        className={`p-1.5 rounded-lg transition-colors ${u.actif ? 'text-orange-500 hover:bg-orange-50' : 'text-green-500 hover:bg-green-50'}`}>
-                        {u.actif ? <FiUserX className="w-4 h-4" /> : <FiUserCheck className="w-4 h-4" />}
-                      </button>
-                      <button onClick={() => handleSupprimer(u._id)} title="Supprimer"
-                        className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors">
-                        <FiTrash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="px-6">
-            <Pagination page={page} totalPages={totalPages} total={total} limit={12}
-              onPrev={prevPage} onNext={nextPage} onPage={goToPage} />
+        <div className="bg-white" style={{ border: '1px solid #EDE9E4' }}>
+
+          {/* Table header */}
+          <div
+            className="grid gap-0 text-[10px] font-semibold uppercase tracking-[1px] text-issatso-muted"
+            style={{
+              gridTemplateColumns: '2fr 1fr 1fr 1fr 100px',
+              borderBottom: '2px solid #EDE9E4',
+              padding: '12px 24px',
+            }}
+          >
+            <span>Utilisateur</span>
+            <span>Rôle</span>
+            <span>Statut</span>
+            <span>Inscrit le</span>
+            <span className="text-right">Actions</span>
+          </div>
+
+          {/* Rows */}
+          {users.map((u) => (
+            <div
+              key={u._id}
+              className="grid items-center transition-colors"
+              style={{
+                gridTemplateColumns: '2fr 1fr 1fr 1fr 100px',
+                padding: '14px 24px',
+                borderBottom: '1px solid #F5F2EF',
+                cursor: 'default',
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = '#FAFAF8'}
+              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+            >
+              {/* User */}
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-8 h-8 flex items-center justify-center text-[10px] font-bold shrink-0"
+                  style={{
+                    background: '#EBF3FB',
+                    color: '#1B2D42',
+                    border: '1px solid #C7DFEF',
+                  }}
+                >
+                  {getInitiales(u.nom, u.prenom)}
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-issatso-navy">{u.prenom} {u.nom}</p>
+                  <p className="text-[10px] text-issatso-muted">{u.email}</p>
+                </div>
+              </div>
+
+              {/* Role */}
+              <div><Badge type="role" value={u.role} /></div>
+
+              {/* Status */}
+              <div>
+                <span
+                  className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5"
+                  style={{
+                    background: u.actif ? '#F0FDF4' : '#F5F2EF',
+                    color:      u.actif ? '#16A34A' : '#8A9BA8',
+                    borderLeft: `2px solid ${u.actif ? '#16A34A' : '#C8C2BA'}`,
+                  }}
+                >
+                  {u.actif ? 'Actif' : 'Inactif'}
+                </span>
+              </div>
+
+              {/* Date */}
+              <p className="text-[11px] text-issatso-muted">{formatDate(u.createdAt)}</p>
+
+              {/* Actions */}
+              <div className="flex justify-end gap-2">
+                <button
+                  onClick={() => handleToggleActif(u._id)}
+                  title={u.actif ? 'Désactiver' : 'Activer'}
+                  className="p-2 transition-colors"
+                  style={{
+                    color:      u.actif ? '#D97706' : '#16A34A',
+                    background: 'none',
+                    border:     'none',
+                    cursor:     'pointer',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = u.actif ? '#FFFBEB' : '#F0FDF4'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'none'}
+                >
+                  {u.actif
+                    ? <FiUserX className="w-3.5 h-3.5" />
+                    : <FiUserCheck className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  onClick={() => handleSupprimer(u._id)}
+                  title="Supprimer"
+                  className="p-2 transition-colors"
+                  style={{ color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer' }}
+                  onMouseEnter={e => e.currentTarget.style.background = '#FEF2F2'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'none'}
+                >
+                  <FiTrash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+
+          {/* Pagination */}
+          <div className="px-6" style={{ borderTop: '1px solid #EDE9E4' }}>
+            <Pagination
+              page={page} totalPages={totalPages} total={total} limit={12}
+              onPrev={prevPage} onNext={nextPage} onPage={goToPage}
+            />
           </div>
         </div>
       )}
