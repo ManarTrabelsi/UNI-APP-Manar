@@ -1,14 +1,45 @@
+/** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ["./src/**/*.{js,jsx}"],
+  content: ['./src/**/*.{js,jsx,ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        primary:   { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a' },
-        secondary: { 50:'#f8fafc',100:'#f1f5f9',200:'#e2e8f0',300:'#cbd5e1',400:'#94a3b8',500:'#64748b',600:'#475569',700:'#334155',800:'#1e293b',900:'#0f172a' }
+        issatso: {
+          navy:   '#1B2D42',   
+          steel:  '#5B8DB8',   
+          light:  '#D6E4F0',   
+          warm:   '#F0EDE8',  
+          border: '#C8C2BA',  
+          muted:  '#B0A898',  
+        },
+        primary: {
+          50:  '#EBF3FB', 100: '#C7DFEF', 200: '#9EC6E2',
+          300: '#74ACD5', 400: '#4B93C8', 500: '#5B8DB8',
+          600: '#1B2D42', 700: '#162438', 800: '#111C2E', 900: '#0C1524',
+        },
+        secondary: {
+          50:  '#F8F6F3', 100: '#EDE9E4', 200: '#DDD8D0',
+          300: '#C8C2BA', 400: '#A89E92', 500: '#8A7E72',
+          600: '#6B5F54', 700: '#4D4239', 800: '#2E271F', 900: '#1B2D42',
+        },
       },
-      fontFamily: { sans: ['Inter','system-ui','sans-serif'] },
-      boxShadow:  { card:'0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px 0 rgba(0,0,0,.06)', modal:'0 20px 25px -5px rgba(0,0,0,.1),0 10px 10px -5px rgba(0,0,0,.04)' }
-    }
+      fontFamily: {
+        sans: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
+        mono: ['IBM Plex Mono', 'monospace'],
+      },
+      borderRadius: {
+        DEFAULT: '0',
+        sm: '0',
+        md: '0',
+        lg: '2px',
+        xl: '4px',
+        full: '9999px',
+      },
+      boxShadow: {
+        card:  '0 1px 3px 0 rgba(27,45,66,0.06), 0 1px 2px 0 rgba(27,45,66,0.04)',
+        modal: '0 20px 60px -10px rgba(27,45,66,0.25)',
+      },
+    },
   },
-  plugins: []
+  plugins: [],
 };
