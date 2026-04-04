@@ -6,7 +6,6 @@ import useDebounce from '../../hooks/useDebounce';
 import usePagination from '../../hooks/usePagination';
 import PageHeader from '../../components/layout/PageHeader';
 import Badge from '../../components/ui/Badge';
-import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
 import EmptyState from '../../components/ui/EmptyState';
 import Pagination from '../../components/ui/Pagination';
@@ -59,7 +58,6 @@ const UsersPage = () => {
     <div className="p-8">
       <PageHeader title="Gestion des utilisateurs" subtitle={`${total} utilisateur${total > 1 ? 's' : ''} au total`} />
 
-      {/* Filtres */}
       <div className="flex flex-wrap gap-3 mb-6">
         <div className="relative flex-1 min-w-48">
           <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary-400" />

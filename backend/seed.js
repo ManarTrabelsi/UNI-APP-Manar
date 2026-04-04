@@ -13,33 +13,46 @@ const userSchema = new mongoose.Schema({
 
 const User = mongoose.model("User", userSchema);
 
+const comptes = [
+  {
+    nom: "Admin", prenom: "Super",
+    email: "admin@univ.com", password: "123456", role: "admin",
+  },
+  {
+    nom: "Zoghlami", prenom: "Manel",
+    email: "manel@univ.com", password: "123456", role: "etudiant",
+  },
+  {
+    nom: "Ben Ali", prenom: "Agent",
+    email: "agent@univ.com", password: "123456", role: "agent_scolarite",
+  },
+];
+
 async function seed() {
   await mongoose.connect(process.env.MONGO_URI);
-  console.log("MongoDB connecte");
+  console.log("MongoDB connecte\n");
 
-  const email = "admin@univ.com";
-  const exist = await User.findOne({ email });
-
-  if (exist) {
-    console.log("✅ Admin existe deja :", exist.email, "| role:", exist.role, "| actif:", exist.actif);
-  } else {
-    const hash = await bcrypt.hash("123456", 12);
-    await User.create({
-      nom:        "Admin",
-      prenom:     "Super",
-      email,
-      motDePasse: hash,
-      role:       "admin",
-      actif:      true,
-    });
-    console.log("✅ Admin cree avec succes !");
-    console.log("   Email       : admin@univ.com");
-    console.log("   Mot de passe : 123456");
-    console.log("   Role        : admin");
+  for (const c of comptes) {
+    const exist = await User.findOne({ email: c.email });
+    if (exist) {
+      console.log("deja cree  ->  " + c.email + "  (role: " + exist.role + ")");
+    } else {
+      const hash = await bcrypt.hash(c.password, 12);
+      await User.create({
+        nom: c.nom, prenom: c.prenom,
+        email: c.email, motDePasse: hash,
+        role: c.role, actif: true,
+      });
+      console.log("cree       ->  " + c.email + "  (role: " + c.role + ")");
+    }
   }
 
+  console.log("\n--- Comptes disponibles ---");
+  console.log("admin@univ.com  / 123456  ->  Dashboard admin");
+  console.log("manel@univ.com  / 123456  ->  Mes demandes (etudiant)");
+  console.log("agent@univ.com  / 123456  ->  Liste demandes (agent)");
   await mongoose.disconnect();
-  console.log("Termine.");
+  console.log("\nTermine.");
 }
 
 seed().catch(err => {

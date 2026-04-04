@@ -2,7 +2,7 @@ import React from 'react';
 import { FiCalendar, FiFileText, FiTrash2, FiEye } from 'react-icons/fi';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
-import { formatDate, labelType } from '../../utils/helpers';
+import { formatDate } from '../../utils/helpers';
 
 const DemandeCard = ({ demande, onVoir, onSupprimer, showEtudiant = false }) => (
   <div className="card hover:shadow-md transition-shadow">

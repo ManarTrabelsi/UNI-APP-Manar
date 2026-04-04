@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
-import { demandesService } from '../services/demandes.service';
 import { extractError } from '../utils/helpers';
 
 const useDemandes = (fetchFn, params = {}) => {
-  const [demandes,    setDemandes]    = useState([]);
-  const [total,       setTotal]       = useState(0);
-  const [totalPages,  setTotalPages]  = useState(1);
-  const [loading,     setLoading]     = useState(false);
-  const [error,       setError]       = useState(null);
+  const [demandes,   setDemandes]   = useState([]);
+  const [total,      setTotal]      = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading,    setLoading]    = useState(false);
+  const [error,      setError]      = useState(null);
+
+  const paramsKey = JSON.stringify(params);
 
   const fetch = useCallback(async () => {
     setLoading(true);
@@ -22,7 +23,7 @@ const useDemandes = (fetchFn, params = {}) => {
     } finally {
       setLoading(false);
     }
-  }, [fetchFn, JSON.stringify(params)]);
+  }, [fetchFn, paramsKey]);
 
   useEffect(() => { fetch(); }, [fetch]);
 
