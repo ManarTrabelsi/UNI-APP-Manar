@@ -1,17 +1,35 @@
 import React from 'react';
 
 const Card = ({ title, subtitle, children, action, className = '' }) => (
-  <div className={`card ${className}`}>
+  <div
+    className={`bg-white ${className}`}
+    style={{ border: '1px solid #EDE9E4' }}
+  >
     {(title || action) && (
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          {title    && <h3 className="text-base font-semibold text-secondary-900">{title}</h3>}
-          {subtitle && <p className="text-sm text-secondary-500 mt-0.5">{subtitle}</p>}
+      <div
+        className="flex items-center justify-between px-6 py-4"
+        style={{ borderBottom: '1px solid #F0EDE8' }}
+      >
+        <div className="flex items-center gap-3">
+          {/* Small accent mark */}
+          <div style={{ width: 2, height: 14, background: '#5B8DB8' }} />
+          <div>
+            {title && (
+              <h3 className="text-xs font-semibold uppercase tracking-[1px] text-issatso-navy">
+                {title}
+              </h3>
+            )}
+            {subtitle && (
+              <p className="text-[10px] text-issatso-muted mt-0.5">{subtitle}</p>
+            )}
+          </div>
         </div>
         {action && <div>{action}</div>}
       </div>
     )}
-    {children}
+    <div className="p-6">
+      {children}
+    </div>
   </div>
 );
 
