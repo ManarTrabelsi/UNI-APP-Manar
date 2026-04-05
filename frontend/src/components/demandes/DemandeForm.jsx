@@ -14,20 +14,10 @@ const schema = z.object({
 });
 
 const DemandeForm = ({ onSubmit, loading, defaultValues, error }) => {
-  const fileRef            = useRef(null);
+  const fileRef = useRef(null);
   const [fichier, setFichier] = useState(null);
-
-  const { register, handleSubmit, watch, formState: { errors } } = useForm({
-    resolver: zodResolver(schema),
-    defaultValues,
-  });
-
+  const { register, handleSubmit, watch, formState: { errors } } = useForm({ resolver: zodResolver(schema), defaultValues });
   const description = watch('description', '');
-
-  const handleFileChange = (e) => {
-    const f = e.target.files[0];
-    if (f) setFichier(f);
-  };
 
   const handleFormSubmit = (data) => {
     const fd = new FormData();
@@ -39,64 +29,30 @@ const DemandeForm = ({ onSubmit, loading, defaultValues, error }) => {
 
   return (
     <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+      {error && <div className="text-xs text-red-700 px-3 py-2.5" style={{ background: '#FEF2F2', borderLeft: '3px solid #EF4444' }}>{error}</div>}
 
-      {error && (
-        <div
-          className="text-xs text-red-700 px-3 py-2.5"
-          style={{ background: '#FEF2F2', borderLeft: '3px solid #EF4444' }}
-        >
-          {error}
-        </div>
-      )}
-
-      <Select
-        label="Type de demande"
-        required
-        options={[{ value: '', label: 'Sélectionner...' }, ...TYPES_DEMANDE]}
-        error={errors.type?.message}
-        {...register('type')}
-      />
+      <Select label="Type de demande" required options={[{ value: '', label: 'Sélectionner...' }, ...TYPES_DEMANDE]} error={errors.type?.message} {...register('type')} />
 
       <div>
-        <Textarea
-          label="Description"
-          required
-          placeholder="Décrivez votre demande en détail..."
-          error={errors.description?.message}
-          {...register('description')}
-        />
+        <Textarea label="Description" required placeholder="Décrivez votre demande en détail..." error={errors.description?.message} {...register('description')} />
         <div className="flex justify-end mt-1.5">
-          <span className="text-[10px] text-issatso-muted font-mono">
-            {description.length}<span className="opacity-40">/500</span>
-          </span>
+          <span className="text-[10px] text-issatso-muted font-mono">{description.length}<span className="opacity-40">/500</span></span>
         </div>
       </div>
 
-      {/* File upload */}
       <div>
         <label className="label">Pièce jointe <span className="normal-case tracking-normal text-issatso-muted">(optionnel)</span></label>
-        <div
-          className="flex items-center justify-between px-4 py-3 cursor-pointer transition-colors"
-          style={{
-            border: fichier ? '1px solid #5B8DB8' : '1px dashed #C8C2BA',
-            background: fichier ? '#EBF3FB' : 'transparent',
-          }}
-          onClick={() => fileRef.current?.click()}
-          onMouseEnter={e => { if (!fichier) e.currentTarget.style.borderColor = '#5B8DB8'; }}
-          onMouseLeave={e => { if (!fichier) e.currentTarget.style.borderColor = '#C8C2BA'; }}
-        >
+        <div className="flex items-center justify-between px-4 py-3 cursor-pointer transition-colors"
+          style={{ border: fichier ? '1px solid #5B8DB8' : '1px dashed #C8C2BA', background: fichier ? '#EBF3FB' : 'transparent' }}
+          onClick={() => fileRef.current?.click()}>
           {fichier ? (
             <>
               <div className="flex items-center gap-2">
                 <FiFile className="w-3.5 h-3.5 text-issatso-steel" />
                 <span className="text-xs text-issatso-navy truncate max-w-[200px]">{fichier.name}</span>
               </div>
-              <button
-                type="button"
-                onClick={e => { e.stopPropagation(); setFichier(null); }}
-                className="p-1 text-issatso-muted hover:text-issatso-navy transition-colors"
-                style={{ background: 'none', border: 'none', cursor: 'pointer' }}
-              >
+              <button type="button" onClick={e => { e.stopPropagation(); setFichier(null); }}
+                className="p-1 text-issatso-muted hover:text-issatso-navy transition-colors" style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
                 <FiX className="w-3.5 h-3.5" />
               </button>
             </>
@@ -110,19 +66,11 @@ const DemandeForm = ({ onSubmit, loading, defaultValues, error }) => {
             </div>
           )}
         </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".pdf,.jpg,.jpeg,.png"
-          className="hidden"
-          onChange={handleFileChange}
-        />
+        <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={e => { const f = e.target.files[0]; if (f) setFichier(f); }} />
       </div>
 
       <div className="pt-1">
-        <Button type="submit" loading={loading} className="w-full">
-          Soumettre la demande
-        </Button>
+        <Button type="submit" loading={loading} className="w-full">Soumettre la demande</Button>
       </div>
     </form>
   );

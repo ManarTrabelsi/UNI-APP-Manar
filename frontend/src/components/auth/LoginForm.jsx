@@ -10,7 +10,7 @@ const schema = z.object({
 });
 
 /* Role tabs */
-const ROLES_TABS = ['Étudiant', 'Enseignant', 'Personnel', 'Admin'];
+const ROLES_TABS = ['Étudiant', 'Enseignant', 'Agent', 'Admin'];
 
 const LoginForm = ({ onSubmit, loading, error }) => {
   const [showPwd,      setShowPwd]      = useState(false);

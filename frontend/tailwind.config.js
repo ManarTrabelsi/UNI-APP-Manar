@@ -5,12 +5,12 @@ module.exports = {
     extend: {
       colors: {
         issatso: {
-          navy:   '#1B2D42',   
-          steel:  '#5B8DB8',   
-          light:  '#D6E4F0',   
-          warm:   '#F0EDE8',  
-          border: '#C8C2BA',  
-          muted:  '#B0A898',  
+          navy:   '#1B2D42',
+          steel:  '#5B8DB8',
+          light:  '#D6E4F0',
+          warm:   '#F0EDE8',
+          border: '#C8C2BA',
+          muted:  '#B0A898',
         },
         primary: {
           50:  '#EBF3FB', 100: '#C7DFEF', 200: '#9EC6E2',
@@ -29,11 +29,7 @@ module.exports = {
       },
       borderRadius: {
         DEFAULT: '0',
-        sm: '0',
-        md: '0',
-        lg: '2px',
-        xl: '4px',
-        full: '9999px',
+        sm: '0', md: '0', lg: '2px', xl: '4px', full: '9999px',
       },
       boxShadow: {
         card:  '0 1px 3px 0 rgba(27,45,66,0.06), 0 1px 2px 0 rgba(27,45,66,0.04)',

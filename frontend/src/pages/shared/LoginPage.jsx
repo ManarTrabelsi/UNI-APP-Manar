@@ -13,18 +13,6 @@ const REDIRECT = {
   [ROLES.ENSEIGNANT]: '/etudiant/mes-demandes',
 };
 
-/* ── Pixel mark extracted from ISSATSO logo ── */
-const PixelMark = () => (
-  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 9px)', gap: '3px' }}>
-    {[1,0,1, 1,1,1, 0,1,1].map((on, i) => (
-      <div key={i} style={{
-        width: 9, height: 9, borderRadius: 2,
-        background: on ? (i % 3 === 0 ? '#8BB4D4' : '#5B8DB8') : '#253D57',
-      }} />
-    ))}
-  </div>
-);
-
 const LoginPage = () => {
   const { login }   = useAuth();
   const navigate    = useNavigate();
@@ -53,17 +41,19 @@ const LoginPage = () => {
         className="hidden lg:flex flex-col justify-between w-[46%] min-h-screen p-14"
         style={{ background: '#1B2D42' }}
       >
-        {/* Brand */}
-        <div className="flex items-center gap-4">
-          <PixelMark />
-          <div>
-            <p className="font-mono text-xs font-medium tracking-[2px] text-[#8BB4D4]">
-              ISSATSO
-            </p>
-            <p className="text-[10px] text-[#3D607F] mt-0.5 tracking-wide">
-              Sousse, Tunisie
-            </p>
-          </div>
+        {/* Logo réel ISSATSO */}
+        <div>
+          <img
+            src="/logo-issatso.jpeg"
+            alt="ISSATSO"
+            style={{
+              height: 56,
+              width: 'auto',
+              objectFit: 'contain',
+              filter: 'brightness(0) invert(1)',
+              opacity: 0.9,
+            }}
+          />
         </div>
 
         {/* Headline */}
@@ -76,7 +66,7 @@ const LoginPage = () => {
             <span className="font-semibold text-white">Simplifié.</span>
           </h1>
           <div style={{ width: 32, height: 1.5, background: '#5B8DB8', marginBottom: 24 }} />
-          <p className="text-sm text-[#4A6F8A] leading-relaxed max-w-[260px]">
+          <p className="text-sm text-[#4A6F8A] leading-relaxed max-w-[280px]">
             Demandes administratives, suivi en temps réel, communication directe avec les services de scolarité.
           </p>
         </div>
@@ -92,27 +82,28 @@ const LoginPage = () => {
       <div className="flex-1 flex items-center justify-center p-8 lg:p-16">
         <div className="w-full max-w-[360px]">
 
-          {/* Mobile brand */}
+          {/* Mobile logo */}
           <div className="flex items-center gap-3 mb-10 lg:hidden">
-            <PixelMark />
-            <span className="font-mono text-xs font-medium tracking-[2px] text-issatso-navy">
-              ISSATSO
-            </span>
+            <img
+              src="/logo.jpeg"
+              alt="ISSATSO"
+              style={{ height: 36, width: 'auto', objectFit: 'contain' }}
+            />
           </div>
 
-          <p className="text-[10px] font-semibold uppercase tracking-[3px] text-issatso-navy/40 mb-2">
+          <p className="text-[10px] font-semibold uppercase tracking-[3px] text-[#1B2D42]/40 mb-2">
             Accès sécurisé
           </p>
-          <h2 className="text-3xl font-semibold text-issatso-navy mb-1 tracking-tight">
+          <h2 className="text-3xl font-semibold text-[#1B2D42] mb-1 tracking-tight">
             Connexion
           </h2>
-          <p className="text-sm text-issatso-muted mb-10">
+          <p className="text-sm text-[#B0A898] mb-10">
             Choisissez votre profil pour continuer
           </p>
 
           <LoginForm onSubmit={handleSubmit} loading={loading} error={error} />
 
-          <p className="mt-10 text-[10px] text-issatso-muted leading-relaxed">
+          <p className="mt-10 text-[10px] text-[#B0A898] leading-relaxed">
             Institut Supérieur des Sciences Appliquées<br />
             et de Technologie de Sousse — Accès réservé.
           </p>

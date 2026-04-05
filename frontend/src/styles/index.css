@@ -4,24 +4,18 @@
 @tailwind components;
 @tailwind utilities;
 
-
 @layer base {
   * { box-sizing: border-box; }
-
   body {
     font-family: 'IBM Plex Sans', system-ui, sans-serif;
     background-color: #F0EDE8;
     color: #1B2D42;
     -webkit-font-smoothing: antialiased;
   }
-
-  h1, h2, h3, h4 {
-    letter-spacing: -0.3px;
-  }
+  h1, h2, h3, h4 { letter-spacing: -0.3px; }
 }
 
 @layer components {
-
   .btn-primary {
     @apply inline-flex items-center justify-between gap-3 px-5 py-3
            bg-issatso-navy text-issatso-light text-xs font-medium uppercase tracking-widest
@@ -31,7 +25,6 @@
            disabled:opacity-40 disabled:cursor-not-allowed
            transition-colors duration-200;
   }
-
   .btn-secondary {
     @apply inline-flex items-center gap-2 px-4 py-2.5
            bg-transparent text-issatso-navy text-xs font-medium uppercase tracking-widest
@@ -41,7 +34,6 @@
            disabled:opacity-40 disabled:cursor-not-allowed
            transition-colors duration-200;
   }
-
   .btn-danger {
     @apply inline-flex items-center gap-2 px-4 py-2.5
            bg-transparent text-red-600 text-xs font-medium uppercase tracking-widest
@@ -51,12 +43,10 @@
            disabled:opacity-40 disabled:cursor-not-allowed
            transition-colors duration-200;
   }
-
   .card {
     @apply bg-white border border-issatso-border p-6;
     border-radius: 0;
   }
-
   .input-field {
     @apply block w-full bg-transparent
            border-0 border-b border-issatso-border
@@ -66,21 +56,14 @@
            focus:outline-none focus:border-issatso-navy
            transition-colors duration-200;
   }
-
-  .input-error {
-    @apply border-red-400 focus:border-red-500;
-  }
-
+  .input-error { @apply border-red-400 focus:border-red-500; }
   .label {
-    @apply block text-[10px] font-semibold uppercase tracking-[0.8px]
-           text-issatso-navy/60 mb-2;
+    @apply block text-[10px] font-semibold uppercase tracking-[0.8px] text-issatso-navy/60 mb-2;
   }
-
   .badge-base {
     @apply inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider;
     border-radius: 0;
   }
-
   .badge-en_attente      { @apply badge-base bg-amber-100  text-amber-800  border-l-2 border-amber-400; }
   .badge-en_cours        { @apply badge-base bg-blue-100   text-blue-800   border-l-2 border-blue-400; }
   .badge-traitee         { @apply badge-base bg-green-100  text-green-800  border-l-2 border-green-400; }
