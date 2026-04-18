@@ -2,118 +2,83 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { FiEye, FiEyeOff } from 'react-icons/fi';
+import { FiArrowRight, FiEye, FiEyeOff } from 'react-icons/fi';
 
 const schema = z.object({
-  email:      z.string().email('Email invalide'),
-  motDePasse: z.string().min(6, 'Minimum 6 caractères'),
+  email: z.string().email('Format email non valide'),
+  motDePasse: z.string().min(6, 'Mot de passe trop court'),
 });
 
-/* Role tabs */
-const ROLES_TABS = ['Étudiant', 'Enseignant', 'Agent', 'Admin'];
+const ROLES = ['Étudiant', 'Enseignant', 'Scolarité', 'Admin'];
 
 const LoginForm = ({ onSubmit, loading, error }) => {
-  const [showPwd,      setShowPwd]      = useState(false);
-  const [activeRole,   setActiveRole]   = useState(0);
-
+  const [activeRole, setActiveRole] = useState(0);
+  const [showPwd, setShowPwd] = useState(false);
   const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
   });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
-
-      {/* Role selector */}
-      <div
-        className="flex mb-10"
-        style={{ border: '1.5px solid #C8C2BA' }}
-      >
-        {ROLES_TABS.map((r, i) => (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      {/* Sélecteur Simple */}
+      <div className="flex gap-4 border-b border-slate-100">
+        {ROLES.map((r, i) => (
           <button
             key={r}
             type="button"
             onClick={() => setActiveRole(i)}
-            className="flex-1 py-2.5 text-[10px] font-semibold uppercase tracking-widest transition-colors duration-150"
-            style={{
-              background:  i === activeRole ? '#1B2D42' : 'transparent',
-              color:       i === activeRole ? '#D6E4F0' : '#8A9BA8',
-              borderRight: i < ROLES_TABS.length - 1 ? '1px solid #C8C2BA' : 'none',
-            }}
+            className={`pb-2 text-xs font-semibold transition-all ${
+              activeRole === i ? 'text-blue-600 border-b-2 border-blue-600' : 'text-slate-400 hover:text-slate-600'
+            }`}
           >
             {r}
           </button>
         ))}
       </div>
 
-      {/* Error */}
+      <div className="space-y-5">
+        <div>
+          <label className="text-xs font-semibold text-slate-700 block mb-2">Email</label>
+          <input
+            {...register('email')}
+            placeholder="nom.prenom@issatso.tn"
+            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-md text-sm outline-none focus:border-blue-500 focus:bg-white transition-all"
+          />
+          {errors.email && <span className="text-[10px] text-red-500 mt-1 block">{errors.email.message}</span>}
+        </div>
+
+        <div className="relative">
+          <label className="text-xs font-semibold text-slate-700 block mb-2">Mot de passe</label>
+          <input
+            {...register('motDePasse')}
+            type={showPwd ? 'text' : 'password'}
+            placeholder="••••••••"
+            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-md text-sm outline-none focus:border-blue-500 focus:bg-white transition-all"
+          />
+          <button 
+            type="button" 
+            onClick={() => setShowPwd(!showPwd)}
+            className="absolute right-3 top-[34px] text-slate-400"
+          >
+            {showPwd ? <FiEyeOff size={16}/> : <FiEye size={16}/>}
+          </button>
+        </div>
+      </div>
+
       {error && (
-        <div
-          className="text-xs text-red-700 mb-6 px-3 py-2.5"
-          style={{ background: '#FEF2F2', borderLeft: '3px solid #EF4444' }}
-        >
+        <div className="p-3 bg-red-50 rounded border border-red-100 text-[11px] text-red-600 font-medium">
           {error}
         </div>
       )}
 
-      {/* Email */}
-      <div className="mb-7">
-        <label className="label">Email</label>
-        <input
-          type="email"
-          placeholder="prenom.nom@issatso.tn"
-          className={`input-field ${errors.email ? 'input-error' : ''}`}
-          {...register('email')}
-        />
-        {errors.email && (
-          <p className="text-[10px] text-red-500 mt-1.5">{errors.email.message}</p>
-        )}
-      </div>
-
-      {/* Password */}
-      <div className="mb-4">
-        <label className="label">Mot de passe</label>
-        <div className="relative">
-          <input
-            type={showPwd ? 'text' : 'password'}
-            placeholder="••••••••"
-            className={`input-field pr-8 ${errors.motDePasse ? 'input-error' : ''}`}
-            {...register('motDePasse')}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPwd(v => !v)}
-            className="absolute right-0 bottom-2.5 text-issatso-muted hover:text-issatso-navy transition-colors"
-          >
-            {showPwd
-              ? <FiEyeOff className="w-4 h-4" />
-              : <FiEye    className="w-4 h-4" />}
-          </button>
-        </div>
-        {errors.motDePasse && (
-          <p className="text-[10px] text-red-500 mt-1.5">{errors.motDePasse.message}</p>
-        )}
-      </div>
-
-      {/* Forgot */}
-      <div className="text-right mb-9">
-        <a
-          href="#"
-          className="text-[11px] text-issatso-steel hover:text-issatso-navy transition-colors"
-        >
-          Mot de passe oublié
-        </a>
-      </div>
-
-      {/* Submit */}
       <button
         type="submit"
         disabled={loading}
-        className="btn-primary w-full"
+        className="w-full bg-[#1B2D42] text-white py-3 rounded-md text-sm font-semibold hover:bg-blue-600 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
       >
-        <span>{loading ? 'Connexion…' : 'Se connecter'}</span>
-        <span style={{ fontSize: 16, transition: 'transform .2s' }}>→</span>
+        {loading ? "Connexion..." : "Se connecter"}
+        {!loading && <FiArrowRight size={16} />}
       </button>
-
     </form>
   );
 };

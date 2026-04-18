@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
-
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -7,69 +6,60 @@
 @layer base {
   * { box-sizing: border-box; }
   body {
-    font-family: 'IBM Plex Sans', system-ui, sans-serif;
-    background-color: #F0EDE8;
-    color: #1B2D42;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    /* CHANGEMENT ICI : Un gris froid très clair pour la modernité */
+    background-color: #F8FAFC; 
+    color: #1E293B;
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3, h4 { letter-spacing: -0.3px; }
+  h1, h2, h3, h4 { letter-spacing: -0.02em; }
 }
 
 @layer components {
+  /* Bouton style "Apple/Stripe" - Arrondi et moderne */
   .btn-primary {
-    @apply inline-flex items-center justify-between gap-3 px-5 py-3
-           bg-issatso-navy text-issatso-light text-xs font-medium uppercase tracking-widest
-           border-0 rounded-none
-           hover:bg-issatso-steel hover:text-white
-           focus:outline-none focus:ring-2 focus:ring-issatso-steel focus:ring-offset-2
-           disabled:opacity-40 disabled:cursor-not-allowed
-           transition-colors duration-200;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-2.5
+           bg-blue-600 text-white text-sm font-semibold rounded-lg
+           hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/20
+           active:scale-95
+           transition-all duration-200;
   }
+
   .btn-secondary {
-    @apply inline-flex items-center gap-2 px-4 py-2.5
-           bg-transparent text-issatso-navy text-xs font-medium uppercase tracking-widest
-           border border-issatso-border rounded-none
-           hover:bg-issatso-navy hover:text-issatso-light
-           focus:outline-none focus:ring-2 focus:ring-issatso-navy focus:ring-offset-2
-           disabled:opacity-40 disabled:cursor-not-allowed
-           transition-colors duration-200;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-2.5
+           bg-white text-slate-700 text-sm font-semibold rounded-lg
+           border border-slate-200
+           hover:bg-slate-50 hover:border-slate-300
+           transition-all duration-200;
   }
-  .btn-danger {
-    @apply inline-flex items-center gap-2 px-4 py-2.5
-           bg-transparent text-red-600 text-xs font-medium uppercase tracking-widest
-           border border-red-200 rounded-none
-           hover:bg-red-600 hover:text-white hover:border-red-600
-           focus:outline-none
-           disabled:opacity-40 disabled:cursor-not-allowed
-           transition-colors duration-200;
-  }
+
+  /* Cartes modernes avec ombre douce */
   .card {
-    @apply bg-white border border-issatso-border p-6;
-    border-radius: 0;
+    @apply bg-white border border-slate-100 p-6 rounded-xl shadow-sm;
   }
+
+  /* Inputs épurés */
   .input-field {
-    @apply block w-full bg-transparent
-           border-0 border-b border-issatso-border
-           px-0 py-2.5
-           text-sm text-issatso-navy
-           placeholder-issatso-muted
-           focus:outline-none focus:border-issatso-navy
-           transition-colors duration-200;
+    @apply block w-full bg-slate-50
+           border border-slate-200 rounded-lg
+           px-4 py-2.5
+           text-sm text-slate-900
+           placeholder-slate-400
+           focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500
+           transition-all duration-200;
   }
-  .input-error { @apply border-red-400 focus:border-red-500; }
+
   .label {
-    @apply block text-[10px] font-semibold uppercase tracking-[0.8px] text-issatso-navy/60 mb-2;
+    @apply block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 ml-1;
   }
+
+  /* Badges avec coins arrondis (plus "Humain" que les bords tranchants) */
   .badge-base {
-    @apply inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider;
-    border-radius: 0;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider;
   }
-  .badge-en_attente      { @apply badge-base bg-amber-100  text-amber-800  border-l-2 border-amber-400; }
-  .badge-en_cours        { @apply badge-base bg-blue-100   text-blue-800   border-l-2 border-blue-400; }
-  .badge-traitee         { @apply badge-base bg-green-100  text-green-800  border-l-2 border-green-400; }
-  .badge-refusee         { @apply badge-base bg-red-100    text-red-700    border-l-2 border-red-400; }
-  .badge-etudiant        { @apply badge-base bg-purple-100 text-purple-800 border-l-2 border-purple-400; }
-  .badge-enseignant      { @apply badge-base bg-indigo-100 text-indigo-800 border-l-2 border-indigo-400; }
-  .badge-agent_scolarite { @apply badge-base bg-teal-100   text-teal-800   border-l-2 border-teal-400; }
-  .badge-admin           { @apply badge-base bg-issatso-navy/10 text-issatso-navy border-l-2 border-issatso-navy; }
+
+  .badge-en_attente     { @apply badge-base bg-amber-50  text-amber-700 border border-amber-200; }
+  .badge-en_cours        { @apply badge-base bg-blue-50   text-blue-700  border border-blue-200; }
+  .badge-traitee         { @apply badge-base bg-emerald-50 text-emerald-700 border border-emerald-200; }
+  .badge-refusee         { @apply badge-base bg-red-50    text-red-700   border border-red-200; }
 }

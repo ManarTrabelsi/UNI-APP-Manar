@@ -54,7 +54,9 @@ app.use("/api/auth",     limiterAuth, require("./routes/auth.routes"));
 app.use("/api/demandes",             require("./routes/demandes.routes"));
 app.use("/api/stats",                require("./routes/stats.routes"));
 app.use("/api/users",                require("./routes/users.routes"));
-
+app.use("/api/actualites",            require("./routes/actualites.routes"));
+app.use("/api/cours",                   require("./routes/cours.routes"));
+app.use("/api/notes",                   require("./routes/notes.routes"));
 app.use((req, res) => {
   res.status(404).json({ success: false, message: `Route ${req.originalUrl} introuvable` });
 });

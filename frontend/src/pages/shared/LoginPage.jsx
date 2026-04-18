@@ -7,17 +7,17 @@ import { ROLES } from '../../utils/constants';
 import { extractError } from '../../utils/helpers';
 
 const REDIRECT = {
-  [ROLES.ETUDIANT]:   '/etudiant/mes-demandes',
-  [ROLES.AGENT]:      '/agent/demandes',
-  [ROLES.ADMIN]:      '/admin/dashboard',
+  [ROLES.ETUDIANT]: '/etudiant/mes-demandes',
+  [ROLES.AGENT]: '/agent/demandes',
+  [ROLES.ADMIN]: '/admin/dashboard',
   [ROLES.ENSEIGNANT]: '/etudiant/mes-demandes',
 };
 
 const LoginPage = () => {
-  const { login }   = useAuth();
-  const navigate    = useNavigate();
+  const { login } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [error,   setError]   = useState('');
+  const [error, setError] = useState('');
 
   const handleSubmit = async (data) => {
     setLoading(true);
@@ -34,82 +34,52 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex" style={{ background: '#F0EDE8' }}>
-
-      {/* ── LEFT PANEL ── */}
-      <div
-        className="hidden lg:flex flex-col justify-between w-[46%] min-h-screen p-14"
-        style={{ background: '#1B2D42' }}
-      >
-        {/* Logo réel ISSATSO */}
-        <div>
-          <img
-            src="/logo-issatso.jpeg"
-            alt="ISSATSO"
-            style={{
-              height: 56,
-              width: 'auto',
-              objectFit: 'contain',
-              filter: 'brightness(0) invert(1)',
-              opacity: 0.9,
-            }}
-          />
+    <div className="min-h-screen flex bg-white font-sans">
+      {/* PANEL GAUCHE : Focus Logo & Simplicité */}
+      <div className="hidden lg:flex flex-col justify-between w-[35%] p-16 bg-[#1B2D42]">
+        <div className="flex flex-col items-start">
+          {/* Remplace toute la partie du logo par ce bloc plus simple */}
+<div className="mb-12">
+  <img 
+    src="/logo.jpeg" 
+    alt="ISSATSO" 
+    className="h-20 w-auto object-contain" 
+  />
+</div>
+          
+          <div className="space-y-6">
+            <h1 className="text-white text-3xl font-semibold tracking-tight leading-tight">
+              Portail de gestion <br /> des services académiques.
+            </h1>
+            <div className="w-12 h-1 bg-blue-500" />
+            <p className="text-slate-400 text-sm leading-relaxed max-w-xs">
+              Plateforme centralisée pour les étudiants et le corps enseignant de l'ISSAT Sousse.
+            </p>
+          </div>
         </div>
 
-        {/* Headline */}
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[3px] text-[#5B8DB8] mb-7">
-            Portail administratif
-          </p>
-          <h1 className="text-[42px] font-light text-[#D6E4F0] leading-[1.15] tracking-tight mb-7">
-            Votre parcours.<br />
-            <span className="font-semibold text-white">Simplifié.</span>
-          </h1>
-          <div style={{ width: 32, height: 1.5, background: '#5B8DB8', marginBottom: 24 }} />
-          <p className="text-sm text-[#4A6F8A] leading-relaxed max-w-[280px]">
-            Demandes administratives, suivi en temps réel, communication directe avec les services de scolarité.
-          </p>
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-[10px] text-[#253D57] tracking-widest">v2.0</span>
-          <span className="font-mono text-[10px] text-[#253D57] tracking-widest">2024–2025</span>
+        <div className="text-slate-500 text-[11px] font-medium tracking-wide uppercase">
+          © 2026 ISSAT Sousse · République Tunisienne
         </div>
       </div>
 
-      {/* ── RIGHT PANEL ── */}
-      <div className="flex-1 flex items-center justify-center p-8 lg:p-16">
-        <div className="w-full max-w-[360px]">
-
-          {/* Mobile logo */}
-          <div className="flex items-center gap-3 mb-10 lg:hidden">
-            <img
-              src="/logo.jpeg"
-              alt="ISSATSO"
-              style={{ height: 36, width: 'auto', objectFit: 'contain' }}
-            />
+      {/* PANEL DROIT : Formulaire de connexion propre */}
+      <div className="flex-1 flex items-center justify-center p-8">
+        <div className="w-full max-w-[340px]">
+          <div className="mb-10">
+            <h2 className="text-2xl font-bold text-[#1B2D42] tracking-tight">Connexion</h2>
+            <p className="text-slate-500 text-sm mt-1">Identifiez-vous pour continuer</p>
           </div>
-
-          <p className="text-[10px] font-semibold uppercase tracking-[3px] text-[#1B2D42]/40 mb-2">
-            Accès sécurisé
-          </p>
-          <h2 className="text-3xl font-semibold text-[#1B2D42] mb-1 tracking-tight">
-            Connexion
-          </h2>
-          <p className="text-sm text-[#B0A898] mb-10">
-            Choisissez votre profil pour continuer
-          </p>
 
           <LoginForm onSubmit={handleSubmit} loading={loading} error={error} />
 
-          <p className="mt-10 text-[10px] text-[#B0A898] leading-relaxed">
-            Institut Supérieur des Sciences Appliquées<br />
-            et de Technologie de Sousse — Accès réservé.
-          </p>
+          <div className="mt-12 pt-6 border-t border-slate-100 flex justify-between items-center text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
+            <span>Assistance</span>
+            <span className="w-1 h-1 bg-slate-200 rounded-full" />
+            <span>Règlement</span>
+          </div>
         </div>
       </div>
-
     </div>
   );
 };

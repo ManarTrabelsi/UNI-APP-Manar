@@ -1,31 +1,28 @@
 import React from 'react';
 
 const palette = {
-  blue:   { bar: '#5B8DB8', bg: '#EBF3FB', text: '#1B2D42' },
-  green:  { bar: '#16A34A', bg: '#F0FDF4', text: '#14532D' },
-  yellow: { bar: '#D97706', bg: '#FFFBEB', text: '#78350F' },
-  red:    { bar: '#DC2626', bg: '#FEF2F2', text: '#7F1D1D' },
-  purple: { bar: '#7C3AED', bg: '#F5F3FF', text: '#4C1D95' },
+  blue:   { icon: 'text-blue-600', bg: 'bg-blue-50' },
+  green:  { icon: 'text-emerald-600', bg: 'bg-emerald-50' },
+  yellow: { icon: 'text-amber-600', bg: 'bg-amber-50' },
+  red:    { icon: 'text-red-600', bg: 'bg-red-50' },
+  purple: { icon: 'text-indigo-600', bg: 'bg-indigo-50' },
 };
 
 const KpiCard = ({ title, value, subtitle, icon: Icon, color = 'blue' }) => {
   const p = palette[color] || palette.blue;
   return (
-    <div className="bg-white relative overflow-hidden" style={{ border: '1px solid #EDE9E4' }}>
-      <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: p.bar }} />
-      <div className="px-5 py-4 pl-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[1px] text-issatso-muted mb-2">{title}</p>
-            <p className="text-3xl font-semibold tracking-tight" style={{ color: p.text }}>{value ?? '—'}</p>
-            {subtitle && <p className="text-[10px] text-issatso-muted mt-1.5 leading-relaxed">{subtitle}</p>}
-          </div>
-          {Icon && (
-            <div className="flex items-center justify-center w-9 h-9" style={{ background: p.bg }}>
-              <Icon className="w-4 h-4" style={{ color: p.bar }} />
-            </div>
-          )}
+    <div className="card relative overflow-hidden group hover:border-blue-200 transition-colors">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">{title}</p>
+          <p className="text-3xl font-black text-slate-900 tracking-tight">{value ?? '—'}</p>
+          {subtitle && <p className="text-[10px] text-slate-500 mt-2 font-medium">{subtitle}</p>}
         </div>
+        {Icon && (
+          <div className={`flex items-center justify-center w-12 h-12 rounded-xl ${p.bg} ${p.icon} transition-transform group-hover:scale-110`}>
+            <Icon size={22} />
+          </div>
+        )}
       </div>
     </div>
   );
