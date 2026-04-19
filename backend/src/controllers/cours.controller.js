@@ -1,31 +1,60 @@
 const { validationResult } = require("express-validator");
 const Cours = require("../models/Cours");
-const User  = require("../models/User");
-const path  = require("path");
-const fs    = require("fs");
+const ECUE = require("../models/ECUE");
+const User = require("../models/User");
+const Enseignement = require("../models/Enseignement");
+const path = require("path");
+const fs = require("fs");
 
+// ========== DÉPOSER UN COURS ==========
 exports.deposerCours = async (req, res) => {
   const erreurs = validationResult(req);
-  if (!erreurs.isEmpty())
-    return res.status(400).json({ success: false, erreurs: erreurs.array() });
+  if (!erreurs.isEmpty()) {
+    return res.status(400).json({
+      success: false,
+      erreurs: erreurs.array(),
+    });
+  }
 
   try {
-    const { titre, description, module, niveau } = req.body;
+    const { titre, description, ecue, typeFichier } = req.body;
 
-    const fichierSupport = req.file
-      ? `/uploads/${req.file.filename}`
-      : null;
+    // Vérifier que l'ECUE existe
+    const ecueExists = await ECUE.findById(ecue);
+    if (!ecueExists) {
+      return res.status(404).json({
+        success: false,
+        message: "ECUE introuvable",
+      });
+    }
+
+    // Vérifier que l'enseignant est bien affecté à cet ECUE
+    const enseignement = await Enseignement.findOne({
+      enseignant: req.user._id,
+      ecue,
+      actif: true,
+    });
+
+    if (req.user.role !== "admin" && !enseignement) {
+      return res.status(403).json({
+        success: false,
+        message: "Vous n'êtes pas autorisé à déposer un cours pour cet ECUE",
+      });
+    }
+
+    const fichierSupport = req.file ? `/uploads/${req.file.filename}` : null;
 
     const cours = await Cours.create({
       titre,
-      description,
-      module,
-      niveau,
-      enseignant:    req.user._id,
+      description: description || "",
+      ecue,
+      enseignant: req.user._id,
       fichierSupport,
+      typeFichier: typeFichier || "pdf",
     });
 
     await cours.populate("enseignant", "nom prenom email");
+    await cours.populate("ecue", "codeECUE nom");
 
     res.status(201).json({
       success: true,
@@ -33,174 +62,246 @@ exports.deposerCours = async (req, res) => {
       cours,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 };
 
+// ========== LISTER LES COURS ==========
 exports.listerCours = async (req, res) => {
   try {
-    const { module, niveau, page = 1, limit = 10 } = req.query;
+    const { ecue, enseignant, visible, page = 1, limit = 20 } = req.query;
 
     const filtre = {};
-    if (req.user.role === "etudiant") filtre.visible = true;
-    if (module) filtre.module = module;
-    if (niveau) filtre.niveau = niveau;
+    if (ecue) filtre.ecue = ecue;
+    if (enseignant) filtre.enseignant = enseignant;
+    if (visible !== undefined) filtre.visible = visible === "true";
 
-    const skip  = (Number(page) - 1) * Number(limit);
+    // Si étudiant, ne voir que les cours visibles
+    if (req.user.role === "etudiant") {
+      filtre.visible = true;
+    }
+
+    const skip = (Number(page) - 1) * Number(limit);
     const total = await Cours.countDocuments(filtre);
 
     const cours = await Cours.find(filtre)
-      .populate("enseignant", "nom prenom")
+      .populate("enseignant", "nom prenom email")
+      .populate("ecue", "codeECUE nom")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(Number(limit));
 
     res.json({
-      success:    true,
+      success: true,
       total,
-      page:       Number(page),
+      page: Number(page),
       totalPages: Math.ceil(total / Number(limit)),
       cours,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 };
 
+// ========== MES COURS (ENSEIGNANT CONNECTÉ) ==========
 exports.mesCours = async (req, res) => {
   try {
-    const { module, page = 1, limit = 10 } = req.query;
-    const filtre = { enseignant: req.user._id };
-    if (module) filtre.module = module;
+    const { ecue, page = 1, limit = 20 } = req.query;
 
-    const skip  = (Number(page) - 1) * Number(limit);
+    const filtre = { enseignant: req.user._id };
+    if (ecue) filtre.ecue = ecue;
+
+    const skip = (Number(page) - 1) * Number(limit);
     const total = await Cours.countDocuments(filtre);
 
     const cours = await Cours.find(filtre)
+      .populate("ecue", "codeECUE nom")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(Number(limit));
 
     res.json({
-      success:    true,
+      success: true,
       total,
-      page:       Number(page),
+      page: Number(page),
       totalPages: Math.ceil(total / Number(limit)),
       cours,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-exports.mesModules = async (req, res) => {
-  try {
-    const modules = await Cours.distinct("module", {
-      enseignant: req.user._id,
+    res.status(500).json({
+      success: false,
+      message: error.message,
     });
-
-    const details = await Promise.all(
-      modules.map(async (mod) => {
-        const count = await Cours.countDocuments({
-          enseignant: req.user._id,
-          module:     mod,
-        });
-        return { module: mod, nombreCours: count };
-      })
-    );
-
-    res.json({ success: true, modules: details });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
   }
 };
 
-exports.listeEtudiants = async (req, res) => {
+// ========== OBTENIR UN COURS ==========
+exports.unCours = async (req, res) => {
   try {
-    const { search, page = 1, limit = 20 } = req.query;
+    const cours = await Cours.findById(req.params.id)
+      .populate("enseignant", "nom prenom email")
+      .populate("ecue", "codeECUE nom");
 
-    const filtre = { role: "etudiant", actif: true };
-    if (search) {
-      filtre.$or = [
-        { nom:    { $regex: search, $options: "i" } },
-        { prenom: { $regex: search, $options: "i" } },
-        { email:  { $regex: search, $options: "i" } },
-      ];
+    if (!cours) {
+      return res.status(404).json({
+        success: false,
+        message: "Cours introuvable",
+      });
     }
 
-    const skip  = (Number(page) - 1) * Number(limit);
-    const total = await User.countDocuments(filtre);
+    // Incrémenter le nombre de vues
+    cours.nombreVues += 1;
+    await cours.save();
 
-    const etudiants = await User.find(filtre)
-      .select("nom prenom email createdAt")
-      .sort({ nom: 1 })
-      .skip(skip)
-      .limit(Number(limit));
-
-    res.json({
-      success:    true,
-      total,
-      page:       Number(page),
-      totalPages: Math.ceil(total / Number(limit)),
-      etudiants,
-    });
+    res.json({ success: true, cours });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    if (error.kind === "ObjectId") {
+      return res.status(400).json({
+        success: false,
+        message: "ID de cours invalide",
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 };
 
+// ========== MODIFIER UN COURS ==========
 exports.modifierCours = async (req, res) => {
   try {
+    const { titre, description, visible, typeFichier } = req.body;
+
     const cours = await Cours.findById(req.params.id);
-    if (!cours)
-      return res.status(404).json({ success: false, message: "Cours introuvable" });
-
-    if (cours.enseignant.toString() !== req.user._id.toString())
-      return res.status(403).json({ success: false, message: "Accès refusé" });
-
-    const { titre, description, module, niveau, visible } = req.body;
-
-    if (req.file && cours.fichierSupport) {
-      const ancien = path.join(__dirname, "../../", cours.fichierSupport);
-      if (fs.existsSync(ancien)) fs.unlinkSync(ancien);
+    if (!cours) {
+      return res.status(404).json({
+        success: false,
+        message: "Cours introuvable",
+      });
     }
 
-    cours.titre       = titre       || cours.titre;
+    // Vérifier les droits
+    if (cours.enseignant.toString() !== req.user._id.toString() && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Vous n'êtes pas autorisé à modifier ce cours",
+      });
+    }
+
+    // Gérer le nouveau fichier si uploadé
+    if (req.file) {
+      // Supprimer l'ancien fichier
+      if (cours.fichierSupport) {
+        const ancienFichier = path.join(__dirname, "../../", cours.fichierSupport);
+        if (fs.existsSync(ancienFichier)) {
+          fs.unlinkSync(ancienFichier);
+        }
+      }
+      cours.fichierSupport = `/uploads/${req.file.filename}`;
+    }
+
+    cours.titre = titre || cours.titre;
     cours.description = description !== undefined ? description : cours.description;
-    cours.module      = module      || cours.module;
-    cours.niveau      = niveau      || cours.niveau;
-    cours.visible     = visible     !== undefined ? visible : cours.visible;
-    if (req.file) cours.fichierSupport = `/uploads/${req.file.filename}`;
+    cours.visible = visible !== undefined ? visible : cours.visible;
+    cours.typeFichier = typeFichier || cours.typeFichier;
 
     await cours.save();
-    await cours.populate("enseignant", "nom prenom email");
+    await cours.populate("enseignant", "nom prenom");
+    await cours.populate("ecue", "codeECUE nom");
 
-    res.json({ success: true, message: "Cours modifié", cours });
+    res.json({
+      success: true,
+      message: "Cours modifié avec succès",
+      cours,
+    });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 };
 
+// ========== SUPPRIMER UN COURS ==========
 exports.supprimerCours = async (req, res) => {
   try {
     const cours = await Cours.findById(req.params.id);
-    if (!cours)
-      return res.status(404).json({ success: false, message: "Cours introuvable" });
+    if (!cours) {
+      return res.status(404).json({
+        success: false,
+        message: "Cours introuvable",
+      });
+    }
 
-    if (
-      req.user.role !== "admin" &&
-      cours.enseignant.toString() !== req.user._id.toString()
-    )
-      return res.status(403).json({ success: false, message: "Accès refusé" });
+    // Vérifier les droits
+    if (cours.enseignant.toString() !== req.user._id.toString() && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Vous n'êtes pas autorisé à supprimer ce cours",
+      });
+    }
 
+    // Supprimer le fichier associé
     if (cours.fichierSupport) {
       const fichier = path.join(__dirname, "../../", cours.fichierSupport);
-      if (fs.existsSync(fichier)) fs.unlinkSync(fichier);
+      if (fs.existsSync(fichier)) {
+        fs.unlinkSync(fichier);
+      }
     }
 
     await cours.deleteOne();
-    res.json({ success: true, message: "Cours supprimé" });
+
+    res.json({
+      success: true,
+      message: "Cours supprimé avec succès",
+    });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// ========== COURS PAR ECUE ==========
+exports.coursParECUE = async (req, res) => {
+  try {
+    const { ecueId } = req.params;
+
+    const ecue = await ECUE.findById(ecueId);
+    if (!ecue) {
+      return res.status(404).json({
+        success: false,
+        message: "ECUE introuvable",
+      });
+    }
+
+    const filtre = { ecue: ecueId, visible: true };
+    if (req.user.role !== "etudiant") {
+      delete filtre.visible;
+    }
+
+    const cours = await Cours.find(filtre)
+      .populate("enseignant", "nom prenom")
+      .sort({ createdAt: -1 });
+
+    res.json({
+      success: true,
+      ecue: { codeECUE: ecue.codeECUE, nom: ecue.nom },
+      total: cours.length,
+      cours,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 };

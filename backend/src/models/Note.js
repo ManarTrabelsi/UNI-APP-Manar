@@ -3,50 +3,44 @@ const mongoose = require("mongoose");
 const noteSchema = new mongoose.Schema(
   {
     etudiant: {
-      type:     mongoose.Schema.Types.ObjectId,
-      ref:      "User",
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
       required: [true, "L'étudiant est requis"],
+      index: true,
     },
-    module: {
-      type:     String,
-      required: [true, "Le module est requis"],
-      trim:     true,
+    evaluation: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Evaluation",
+      required: [true, "L'évaluation est requise"],
+      index: true,
     },
-    note: {
-      type:     Number,
+    valeur: {
+      type: Number,
       required: [true, "La note est requise"],
-      min:      [0,  "La note minimale est 0"],
-      max:      [20, "La note maximale est 20"],
-    },
-    type: {
-      type:    String,
-      enum:    ["examen", "controle", "tp", "projet"],
-      default: "examen",
-    },
-    semestre: {
-      type:    String,
-      enum:    ["S1", "S2", "S3", "S4", "S5", "S6"],
-      default: "S1",
-    },
-    anneeUniversitaire: {
-      type:    String,
-      default: "2024-2025",
+      min: [0, "Note minimale 0"],
+      max: [20, "Note maximale 20"],
     },
     publiePar: {
-      type:    mongoose.Schema.Types.ObjectId,
-      ref:     "User",
-      default: null,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    datePublication: {
+      type: Date,
+      default: Date.now,
     },
     commentaire: {
-      type:    String,
+      type: String,
       default: "",
       maxlength: [200, "Maximum 200 caractères"],
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
-noteSchema.index({ etudiant: 1, module: 1 });
-noteSchema.index({ module: 1, semestre: 1 });
+// Index composé unique (un étudiant ne peut avoir qu'une note par évaluation)
+noteSchema.index({ etudiant: 1, evaluation: 1 }, { unique: true });
 
 module.exports = mongoose.model("Note", noteSchema);

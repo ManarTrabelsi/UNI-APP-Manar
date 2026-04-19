@@ -3,59 +3,54 @@ const mongoose = require("mongoose");
 const coursSchema = new mongoose.Schema(
   {
     titre: {
-      type:      String,
-      required:  [true, "Le titre est requis"],
-      trim:      true,
-      maxlength: [100, "Maximum 100 caractères"],
+      type: String,
+      required: [true, "Le titre est requis"],
+      trim: true,
+      maxlength: [200, "Maximum 200 caractères"],
+      index: true,
     },
     description: {
-      type:    String,
-      trim:    true,
+      type: String,
       default: "",
-      maxlength: [500, "Maximum 500 caractères"],
+      maxlength: [1000, "Maximum 1000 caractères"],
     },
-    module: {
-      type:     String,
-      required: [true, "Le module est requis"],
-      trim:     true,
-      enum: {
-        values: [
-          "mathematiques",
-          "informatique",
-          "physique",
-          "electronique",
-          "automatique",
-          "reseaux",
-          "base_de_donnees",
-          "genie_logiciel",
-          "autre",
-        ],
-        message: "Module invalide",
-      },
+    ecue: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ECUE",
+      required: [true, "L'ECUE est requis"],
+      index: true,
     },
     enseignant: {
-      type:     mongoose.Schema.Types.ObjectId,
-      ref:      "User",
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
       required: [true, "L'enseignant est requis"],
+      index: true,
     },
     fichierSupport: {
-      type:    String,
+      type: String,
       default: null,
     },
     visible: {
-      type:    Boolean,
+      type: Boolean,
       default: true,
+      index: true,
     },
-    niveau: {
-      type:    String,
-      enum:    ["L1", "L2", "L3", "M1", "M2"],
-      default: "L1",
+    typeFichier: {
+      type: String,
+      enum: ["pdf", "video", "presentation", "autre"],
+      default: "pdf",
+    },
+    nombreVues: {
+      type: Number,
+      default: 0,
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
-coursSchema.index({ enseignant: 1, createdAt: -1 });
-coursSchema.index({ module: 1 });
+// Index composé
+coursSchema.index({ ecue: 1, enseignant: 1 });
 
 module.exports = mongoose.model("Cours", coursSchema);
