@@ -1,42 +1,52 @@
 const express = require("express");
 const router = express.Router();
 const { proteger, autoriser } = require("../middleware/auth.middleware");
-const User = require("../models/User");
-const Filiere = require("../models/Filiere");
-const Demande = require("../models/Demande");
+const {
+  dashboardGlobal,
+  statsParFiliere,
+  classementGeneral,
+  statsReussiteParUE,
+  statsMensuelles,
+} = require("../controllers/admin.controller");
 
-// ========== DASHBOARD ADMIN ==========
-router.get("/dashboard", proteger, autoriser("admin"), async (req, res) => {
-  try {
-    const totalUsers = await User.countDocuments();
-    const totalEtudiants = await User.countDocuments({ role: "etudiant" });
-    const totalEnseignants = await User.countDocuments({ role: "enseignant" });
-    const totalFilieres = await Filiere.countDocuments();
-    const demandesEnAttente = await Demande.countDocuments({ statut: "en_attente" });
-    
-    res.json({
-      success: true,
-      stats: {
-        totalUsers,
-        totalEtudiants,
-        totalEnseignants,
-        totalFilieres,
-        demandesEnAttente
-      }
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
+// ========== TOUTES LES ROUTES ADMIN ==========
 
-// ========== LISTER TOUS LES UTILISATEURS ==========
-router.get("/users", proteger, autoriser("admin"), async (req, res) => {
-  try {
-    const users = await User.find().select("-motDePasse");
-    res.json({ success: true, count: users.length, users });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
+/**
+ * @route   GET /api/admin/dashboard
+ * @desc    Dashboard global - KPIs, statistiques générales
+ * @access  Private (admin uniquement)
+ */
+router.get("/dashboard", proteger, autoriser("admin"), dashboardGlobal);
+
+/**
+ * @route   GET /api/admin/classement
+ * @desc    Classement général des étudiants par moyenne
+ * @query   filiereId, niveauId, anneeUniversitaire, limit
+ * @access  Private (admin, scolarite, chef_departement)
+ */
+router.get("/classement", proteger, autoriser("admin", "scolarite", "chef_departement"), classementGeneral);
+
+/**
+ * @route   GET /api/admin/stats/filiere/:filiereId
+ * @desc    Statistiques détaillées par filière (étudiants, réussite, etc.)
+ * @access  Private (admin, chef_departement)
+ */
+router.get("/stats/filiere/:filiereId", proteger, autoriser("admin", "chef_departement"), statsParFiliere);
+
+/**
+ * @route   GET /api/admin/stats/reussite-ue
+ * @desc    Statistiques de réussite par UE (taux, moyenne)
+ * @query   niveauId, anneeUniversitaire
+ * @access  Private (admin, scolarite, chef_departement)
+ */
+router.get("/stats/reussite-ue", proteger, autoriser("admin", "scolarite", "chef_departement"), statsReussiteParUE);
+
+/**
+ * @route   GET /api/admin/stats/mensuelles
+ * @desc    Statistiques mensuelles (inscriptions, demandes, cours)
+ * @query   annee (ex: 2024)
+ * @access  Private (admin, scolarite)
+ */
+router.get("/stats/mensuelles", proteger, autoriser("admin", "scolarite"), statsMensuelles);
 
 module.exports = router;

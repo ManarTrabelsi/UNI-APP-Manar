@@ -6,51 +6,62 @@ import './styles/index.css';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Spinner from './components/ui/Spinner';
 import LoginPage from './pages/shared/LoginPage';
+import AppLayout from './components/layout/AppLayout';
+import AdminDashboard from './pages/admin/DashboardPage';
 
-// Composant de protection (temporaire, redirige vers login)
-const RequireAuth = ({ children }) => {
-  const { loading, estConnecte } = useAuth();
+// Composant de protection des routes
+const RequireAuth = ({ children, roles }) => {
+  const { user, loading, estConnecte } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>;
   if (!estConnecte) return <Navigate to="/login" replace />;
+  if (roles && !roles.includes(user?.role)) return <Navigate to="/" replace />;
   return children;
 };
 
-// Dashboard temporaire après connexion
-const DashboardTemp = () => {
-  const { user, logout } = useAuth();
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50">
-      <div className="text-center p-8 bg-white rounded-2xl shadow-lg max-w-md">
-        <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span className="text-3xl">✅</span>
-        </div>
-        <h1 className="text-2xl font-bold text-[#1B2D42] mb-2">
-          Bienvenue {user?.prenom} {user?.nom}
-        </h1>
-        <p className="text-slate-500 mb-4">Rôle : <span className="font-semibold">{user?.role}</span></p>
-        <div className="p-3 bg-slate-50 rounded-lg mb-6">
-          <p className="text-xs text-slate-400">Email: {user?.email}</p>
-        </div>
-        <p className="text-sm text-amber-600 mb-6">⚠️ Dashboard en cours de construction...</p>
-        <button 
-          onClick={logout}
-          className="px-6 py-2 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600 transition-colors"
-        >
-          Se déconnecter
-        </button>
-      </div>
-    </div>
-  );
+// Redirection selon le rôle
+const RedirectByRole = () => {
+  const { user, loading, estConnecte } = useAuth();
+  if (loading) return <Spinner />;
+  if (!estConnecte) return <Navigate to="/login" replace />;
+  
+  const routes = {
+    admin: '/admin/dashboard',
+    scolarite: '/scolarite/dashboard',
+    enseignant: '/enseignant/mes-enseignements',
+    etudiant: '/etudiant/mes-demandes',
+    chef_departement: '/chef/dashboard',
+  };
+  return <Navigate to={routes[user?.role] || '/login'} replace />;
 };
 
 const AppRoutes = () => (
   <Routes>
+    {/* Routes publiques */}
     <Route path="/login" element={<LoginPage />} />
-    <Route path="/" element={
-      <RequireAuth>
-        <DashboardTemp />
-      </RequireAuth>
-    } />
+    <Route path="/" element={<RedirectByRole />} />
+
+    {/* Routes protégées avec Layout */}
+    <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
+      
+      {/* Admin */}
+      <Route path="/admin/dashboard" element={<AdminDashboard />} />
+      
+      {/* Scolarité */}
+      <Route path="/scolarite/dashboard" element={<div className="p-8">Dashboard Scolarité (à venir)</div>} />
+      
+      {/* Enseignant */}
+      <Route path="/enseignant/mes-enseignements" element={<div className="p-8">Mes enseignements (à venir)</div>} />
+      
+      {/* Étudiant */}
+      <Route path="/etudiant/mes-demandes" element={<div className="p-8">Mes demandes (à venir)</div>} />
+      <Route path="/etudiant/mes-resultats" element={<div className="p-8">Mes résultats (à venir)</div>} />
+      
+      {/* Pages partagées */}
+      <Route path="/actualites" element={<div className="p-8">Actualités (à venir)</div>} />
+      <Route path="/cours" element={<div className="p-8">Cours (à venir)</div>} />
+    </Route>
+
+    {/* 404 */}
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 );
@@ -59,8 +70,15 @@ const App = () => (
   <BrowserRouter>
     <AuthProvider>
       <AppRoutes />
-      <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false}
-        newestOnTop closeOnClick pauseOnHover theme="light" />
+      <ToastContainer 
+        position="top-right" 
+        autoClose={3000} 
+        hideProgressBar={false}
+        newestOnTop 
+        closeOnClick 
+        pauseOnHover 
+        theme="light" 
+      />
     </AuthProvider>
   </BrowserRouter>
 );

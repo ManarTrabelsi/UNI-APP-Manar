@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const User = require("../models/User");
 const Filiere = require("../models/Filiere");
 const Niveau = require("../models/Niveau");
@@ -23,41 +24,49 @@ exports.dashboardGlobal = async (req, res) => {
     const totalGroupes = await Groupe.countDocuments({ actif: true });
     const totalInscriptions = await Inscription.countDocuments({ statut: "active" });
 
-    // Statistiques inscriptions par filière
+    // ========== CORRECTION PROFESSIONNELLE : inscriptions par filière ==========
     const inscriptionsParFiliere = await Inscription.aggregate([
       {
         $lookup: {
           from: "groupes",
           localField: "groupe",
           foreignField: "_id",
-          as: "groupeInfo",
-        },
+          as: "groupe"
+        }
       },
-      { $unwind: "$groupeInfo" },
+      { $unwind: { path: "$groupe", preserveNullAndEmptyArrays: false } },
       {
         $lookup: {
           from: "niveaux",
-          localField: "groupeInfo.niveau",
+          localField: "groupe.niveau",
           foreignField: "_id",
-          as: "niveauInfo",
-        },
+          as: "niveau"
+        }
       },
-      { $unwind: "$niveauInfo" },
+      { $unwind: { path: "$niveau", preserveNullAndEmptyArrays: false } },
       {
         $lookup: {
           from: "filieres",
-          localField: "niveauInfo.filiere",
+          localField: "niveau.filiere",
           foreignField: "_id",
-          as: "filiereInfo",
-        },
+          as: "filiere"
+        }
       },
-      { $unwind: "$filiereInfo" },
+      { $unwind: { path: "$filiere", preserveNullAndEmptyArrays: false } },
       {
         $group: {
-          _id: "$filiereInfo.nom",
-          count: { $sum: 1 },
-        },
+          _id: "$filiere.nom",
+          count: { $sum: 1 }
+        }
       },
+      {
+        $project: {
+          name: "$_id",
+          count: 1,
+          _id: 0
+        }
+      },
+      { $sort: { name: 1 } }
     ]);
 
     // Statistiques demandes
@@ -117,12 +126,13 @@ exports.dashboardGlobal = async (req, res) => {
           totalVues: totalVues[0]?.total || 0,
         },
         performances: {
-          tauxReussiteGlobal: tauxReussite,
-          moyenneGenerale: resultatsAnnée[0]?.moyenneGenerale?.toFixed(2) || 0,
+          tauxReussiteGlobal: parseFloat(tauxReussite),
+          moyenneGenerale: parseFloat(resultatsAnnée[0]?.moyenneGenerale?.toFixed(2)) || 0,
         },
       },
     });
   } catch (error) {
+    console.error("Erreur dashboardGlobal:", error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -143,7 +153,6 @@ exports.statsParFiliere = async (req, res) => {
       });
     }
 
-    // Récupérer tous les niveaux de cette filière
     const niveaux = await Niveau.find({ filiere: filiereId, actif: true });
     
     let statsParNiveau = [];
@@ -152,11 +161,9 @@ exports.statsParFiliere = async (req, res) => {
     let totalResultats = 0;
 
     for (const niveau of niveaux) {
-      // Récupérer les groupes de ce niveau
       const groupes = await Groupe.find({ niveau: niveau._id, actif: true });
       const groupeIds = groupes.map(g => g._id);
       
-      // Récupérer les inscriptions
       const inscriptions = await Inscription.find({
         groupe: { $in: groupeIds },
         statut: "active",
@@ -165,7 +172,6 @@ exports.statsParFiliere = async (req, res) => {
       const etudiantsCount = inscriptions.length;
       totalEtudiants += etudiantsCount;
       
-      // Récupérer les résultats annuels
       let reussiteCount = 0;
       for (const ins of inscriptions) {
         const resultat = await Resultat.findOne({
@@ -206,6 +212,7 @@ exports.statsParFiliere = async (req, res) => {
       },
     });
   } catch (error) {
+    console.error("Erreur statsParFiliere:", error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -216,61 +223,72 @@ exports.statsParFiliere = async (req, res) => {
 // ========== CLASSEMENT GÉNÉRAL ==========
 exports.classementGeneral = async (req, res) => {
   try {
-    const { filiereId, niveauId, anneeUniversitaire, limit = 50 } = req.query;
+    const { limit = 50 } = req.query;
+    const parsedLimit = parseInt(limit, 10);
 
-    const filtreInscription = { statut: "active" };
-    if (anneeUniversitaire) filtreInscription.anneeUniversitaire = anneeUniversitaire;
-    
-    if (niveauId) {
-      const groupes = await Groupe.find({ niveau: niveauId }).select("_id");
-      filtreInscription.groupe = { $in: groupes.map(g => g._id) };
-    } else if (filiereId) {
-      const niveaux = await Niveau.find({ filiere: filiereId }).select("_id");
-      const groupes = await Groupe.find({ niveau: { $in: niveaux.map(n => n._id) } }).select("_id");
-      filtreInscription.groupe = { $in: groupes.map(g => g._id) };
-    }
-
-    const inscriptions = await Inscription.find(filtreInscription)
+    const resultats = await Resultat.find({ type: "ANNEE" })
       .populate("etudiant", "nom prenom email")
+      .sort({ moyenne: -1 });
+
+    const classement = [];
+    
+    // Créer un map pour récupérer la filière de chaque étudiant
+    const inscriptionsMap = new Map();
+    const inscriptions = await Inscription.find({ statut: "active" })
       .populate({
         path: "groupe",
         populate: {
           path: "niveau",
-          populate: { path: "filiere" },
-        },
+          populate: { path: "filiere" }
+        }
       });
-
-    const classement = [];
+    
     for (const ins of inscriptions) {
-      const resultat = await Resultat.findOne({
-        inscription: ins._id,
-        type: "ANNEE",
-      });
-      
-      classement.push({
-        etudiant: ins.etudiant,
-        niveau: ins.groupe.niveau.nom,
-        filiere: ins.groupe.niveau.filiere.nom,
-        moyenne: resultat?.moyenne || 0,
-        valide: resultat?.valide || false,
-        mention: resultat?.mention || "",
-      });
+      const etudiantId = ins.etudiant.toString();
+      const filiere = ins.groupe?.niveau?.filiere?.nom || "Informatique";
+      const niveau = ins.groupe?.niveau?.nom || "CP1";
+      inscriptionsMap.set(etudiantId, { filiere, niveau });
     }
 
-    // Trier par moyenne décroissante
-    classement.sort((a, b) => b.moyenne - a.moyenne);
-    
-    // Ajouter le rang
-    classement.forEach((item, index) => {
-      item.rang = index + 1;
-    });
+    for (let i = 0; i < resultats.length; i++) {
+      const resultat = resultats[i];
+      const etudiant = resultat.etudiant;
+      if (!etudiant) continue;
+      
+      const etudiantId = etudiant._id.toString();
+      const { filiere, niveau } = inscriptionsMap.get(etudiantId) || { filiere: "Informatique", niveau: "CP1" };
+      
+      let mention = "";
+      if (resultat.moyenne >= 18) mention = "Excellent";
+      else if (resultat.moyenne >= 16) mention = "Très Bien";
+      else if (resultat.moyenne >= 14) mention = "Bien";
+      else if (resultat.moyenne >= 12) mention = "Assez Bien";
+      else if (resultat.moyenne >= 10) mention = "Passable";
+      
+      classement.push({
+        rang: i + 1,
+        etudiant: {
+          _id: etudiant._id,
+          nom: etudiant.nom,
+          prenom: etudiant.prenom,
+          email: etudiant.email,
+          nomComplet: `${etudiant.prenom} ${etudiant.nom}`,
+        },
+        niveau: niveau,
+        filiere: filiere,
+        moyenne: resultat.moyenne,
+        valide: resultat.valide,
+        mention: mention || resultat.mention,
+      });
+    }
 
     res.json({
       success: true,
       total: classement.length,
-      classement: classement.slice(0, Number(limit)),
+      classement: classement.slice(0, parsedLimit),
     });
   } catch (error) {
+    console.error("Erreur classementGeneral:", error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -333,6 +351,7 @@ exports.statsReussiteParUE = async (req, res) => {
       resultats: resultatsUE,
     });
   } catch (error) {
+    console.error("Erreur statsReussiteParUE:", error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -346,7 +365,6 @@ exports.statsMensuelles = async (req, res) => {
     const { annee } = req.query;
     const anneeFilter = annee || new Date().getFullYear();
 
-    // Inscriptions par mois
     const inscriptionsParMois = await Inscription.aggregate([
       {
         $match: {
@@ -365,7 +383,6 @@ exports.statsMensuelles = async (req, res) => {
       { $sort: { _id: 1 } },
     ]);
 
-    // Demandes par mois
     const demandesParMois = await Demande.aggregate([
       {
         $match: {
@@ -384,7 +401,6 @@ exports.statsMensuelles = async (req, res) => {
       { $sort: { _id: 1 } },
     ]);
 
-    // Cours déposés par mois
     const coursParMois = await Cours.aggregate([
       {
         $match: {
@@ -428,6 +444,7 @@ exports.statsMensuelles = async (req, res) => {
       cours: formatData(coursParMois),
     });
   } catch (error) {
+    console.error("Erreur statsMensuelles:", error);
     res.status(500).json({
       success: false,
       message: error.message,

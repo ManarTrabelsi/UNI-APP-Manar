@@ -4,6 +4,7 @@ const ECUE = require("../models/ECUE");
 const UE = require("../models/UE");
 const Resultat = require("../models/Resultat");
 const Inscription = require("../models/Inscription");
+const Groupe = require("../models/Groupe");  // ← AJOUTER CETTE LIGNE
 
 /**
  * Calcule la moyenne d'un ECUE pour un étudiant selon son régime
