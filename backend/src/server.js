@@ -3,6 +3,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const morgan = require("morgan");
+const path = require("path"); // 👈 AJOUTER cette ligne
 
 // Import des routes
 const authRoutes = require("./routes/auth.routes");
@@ -20,13 +21,18 @@ const coursRoutes = require("./routes/cours.routes");
 const actualiteRoutes = require("./routes/actualite.routes");
 const demandeRoutes = require("./routes/demande.routes");
 const adminRoutes = require("./routes/admin.routes");
+const pdfRoutes = require("./routes/pdf.routes");
 
 const app = express();
 
 // Middlewares
 app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true })); // 👈 AJOUTER cette ligne
 app.use(morgan("dev"));
+
+// 👈 AJOUTER cette section pour servir les fichiers statiques (uploads)
+app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
 // Routes
 app.use("/api/auth", authRoutes);
@@ -44,15 +50,22 @@ app.use("/api/cours", coursRoutes);
 app.use("/api/actualites", actualiteRoutes);
 app.use("/api/demandes", demandeRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/pdf", pdfRoutes);
 
 // Route de test
 app.get("/", (req, res) => {
   res.json({ message: "API ISSAT SO est opérationnelle !" });
 });
 
+// 👈 AJOUTER cette gestion d'erreur globale
+app.use((err, req, res, next) => {
+  console.error("❌ Erreur globale:", err.message);
+  res.status(500).json({ success: false, message: err.message });
+});
+
 // Route 404
 app.use((req, res) => {
-  res.status(404).json({ success: false, message: "Route non trouvée" });
+  res.status(404).json({ success: false, message: `Route ${req.originalUrl} non trouvée` });
 });
 
 // Connexion MongoDB
@@ -64,4 +77,5 @@ mongoose.connect(process.env.MONGO_URI)
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`🚀 Serveur démarré sur http://localhost:${PORT}`);
+  console.log(`📝 Mode: ${process.env.NODE_ENV || "development"}`);
 });
