@@ -1,17 +1,21 @@
+// frontend/src/context/AuthContext.js
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authService } from '../services/auth.service';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user,    setUser]    = useState(() => JSON.parse(localStorage.getItem('user') || 'null'));
-  const [token,   setToken]   = useState(() => localStorage.getItem('token') || null);
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem('user');
+    return saved ? JSON.parse(saved) : null;
+  });
+  const [token, setToken] = useState(() => localStorage.getItem('token') || null);
   const [loading, setLoading] = useState(true);
 
-  const login = useCallback(async (credentials) => {
-    const { data } = await authService.connexion(credentials);
+  const login = useCallback(async (email, motDePasse) => {
+    const { data } = await authService.connexion({ email, motDePasse });
     localStorage.setItem('token', data.token);
-    localStorage.setItem('user',  JSON.stringify(data.user));
+    localStorage.setItem('user', JSON.stringify(data.user));
     setToken(data.token);
     setUser(data.user);
     return data.user;
@@ -24,41 +28,45 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   }, []);
 
-  const updateUser = useCallback((updatedUser) => {
-    localStorage.setItem('user', JSON.stringify(updatedUser));
-    setUser(updatedUser);
-  }, []);
-
   useEffect(() => {
-    const verifier = async () => {
-      if (!token) { setLoading(false); return; }
+    const verifierToken = async () => {
+      if (!token) {
+        setLoading(false);
+        return;
+      }
       try {
         const { data } = await authService.moi();
         setUser(data.user);
         localStorage.setItem('user', JSON.stringify(data.user));
-      } catch {
+      } catch (error) {
         logout();
       } finally {
         setLoading(false);
       }
     };
-    verifier();
+    verifierToken();
   }, [token, logout]);
 
-  const isAdmin  = user?.role === 'admin';
-  const isAgent  = user?.role === 'agent_scolarite';
+  const isAdmin = user?.role === 'admin';
+  const isScolarite = user?.role === 'scolarite';
+  const isEnseignant = user?.role === 'enseignant';
   const isEtudiant = user?.role === 'etudiant';
+  const isChefDepartement = user?.role === 'chef_departement';
   const estConnecte = !!token;
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, estConnecte, isAdmin, isAgent, isEtudiant, login, logout, updateUser }}>
+    <AuthContext.Provider value={{
+      user, token, loading, estConnecte,
+      isAdmin, isScolarite, isEnseignant, isEtudiant, isChefDepartement,
+      login, logout
+    }}>
       {children}
     </AuthContext.Provider>
   );
 };
 
 export const useAuth = () => {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth doit être utilisé dans AuthProvider');
-  return ctx;
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used within AuthProvider');
+  return context;
 };
