@@ -1,76 +1,67 @@
-const express       = require("express");
-const cors          = require("cors");
-const helmet        = require("helmet");
-const morgan        = require("morgan");
 require("dotenv").config();
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+const morgan = require("morgan");
 
-const connectDB = require("./config/db");
+// Import des routes
+const authRoutes = require("./routes/auth.routes");
+const filiereRoutes = require("./routes/filiere.routes");
+const niveauRoutes = require("./routes/niveau.routes");
+const groupeRoutes = require("./routes/groupe.routes");
+const ueRoutes = require("./routes/ue.routes");
+const ecueRoutes = require("./routes/ecue.routes");
+const inscriptionRoutes = require("./routes/inscription.routes");
+const enseignementRoutes = require("./routes/enseignement.routes");
+const evaluationRoutes = require("./routes/evaluation.routes");
+const noteRoutes = require("./routes/note.routes");
+const resultatRoutes = require("./routes/resultat.routes");
+const coursRoutes = require("./routes/cours.routes");
+const actualiteRoutes = require("./routes/actualite.routes");
+const demandeRoutes = require("./routes/demande.routes");
+const adminRoutes = require("./routes/admin.routes");
 
 const app = express();
 
-connectDB();
-
-app.use(helmet());
-
-app.use(cors({
-  origin:      process.env.FRONTEND_URL || "http://localhost:3000",
-  credentials: true,
-}));
-
+// Middlewares
+app.use(cors());
+app.use(express.json());
 app.use(morgan("dev"));
 
-// ✅ IMPORTANT : body parsers AVANT rate limiters (fix Express 5 + express-rate-limit)
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true }));
+// Routes
+app.use("/api/auth", authRoutes);
+app.use("/api/filieres", filiereRoutes);
+app.use("/api/niveaux", niveauRoutes);
+app.use("/api/groupes", groupeRoutes);
+app.use("/api/ues", ueRoutes);
+app.use("/api/ecues", ecueRoutes);
+app.use("/api/inscriptions", inscriptionRoutes);
+app.use("/api/enseignements", enseignementRoutes);
+app.use("/api/evaluations", evaluationRoutes);
+app.use("/api/notes", noteRoutes);
+app.use("/api/resultats", resultatRoutes);
+app.use("/api/cours", coursRoutes);
+app.use("/api/actualites", actualiteRoutes);
+app.use("/api/demandes", demandeRoutes);
+app.use("/api/admin", adminRoutes);
 
-// ✅ Rate limiters après les parsers
-const rateLimit = require("express-rate-limit");
-
-const limiterGlobal = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max:      100,
-  message:  { success: false, message: "Trop de requetes, reessayez dans 15 minutes" },
-  standardHeaders: "draft-7",
-  legacyHeaders:   false,
+// Route de test
+app.get("/", (req, res) => {
+  res.json({ message: "API ISSAT SO est opérationnelle !" });
 });
 
-const limiterAuth = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max:      10,
-  message:  { success: false, message: "Trop de tentatives, reessayez dans 15 minutes" },
-  standardHeaders: "draft-7",
-  legacyHeaders:   false,
-});
-
-app.use(limiterGlobal);
-
-app.use("/uploads", express.static("uploads"));
-
-app.get("/health", (req, res) =>
-  res.json({ status: "OK", timestamp: new Date(), env: process.env.NODE_ENV })
-);
-
-app.use("/api/auth",     limiterAuth, require("./routes/auth.routes"));
-app.use("/api/demandes",             require("./routes/demandes.routes"));
-app.use("/api/stats",                require("./routes/stats.routes"));
-app.use("/api/users",                require("./routes/users.routes"));
-app.use("/api/actualites",            require("./routes/actualites.routes"));
-app.use("/api/cours",                   require("./routes/cours.routes"));
-app.use("/api/notes",                   require("./routes/notes.routes"));
+// Route 404
 app.use((req, res) => {
-  res.status(404).json({ success: false, message: `Route ${req.originalUrl} introuvable` });
+  res.status(404).json({ success: false, message: "Route non trouvée" });
 });
 
-app.use((err, req, res, next) => {
-  console.error("ERREUR :", err.stack);
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || "Erreur serveur interne",
-  });
-});
+// Connexion MongoDB
+mongoose.connect(process.env.MONGO_URI)
+  .then(() => console.log("✅ MongoDB connecté"))
+  .catch(err => console.error("❌ Erreur MongoDB:", err.message));
 
+// Démarrage du serveur
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`Serveur lance sur http://localhost:${PORT}`);
-  console.log(`Environnement : ${process.env.NODE_ENV}`);
+  console.log(`🚀 Serveur démarré sur http://localhost:${PORT}`);
 });

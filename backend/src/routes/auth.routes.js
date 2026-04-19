@@ -1,40 +1,75 @@
-const express  = require("express");
-const router   = express.Router();
-const { body } = require("express-validator");
+const express = require("express");
+const router = express.Router();
+const User = require("../models/User");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 const { proteger } = require("../middleware/auth.middleware");
-const {
-  inscription,
-  connexion,
-  moi,
-  changerMotDePasse,
-  modifierProfil,
-} = require("../controllers/auth.controller");
 
-router.post("/inscription", [
-  body("nom")        .notEmpty()           .withMessage("Le nom est requis").trim(),
-  body("prenom")     .notEmpty()           .withMessage("Le prenom est requis").trim(),
-  body("email")      .isEmail()            .withMessage("Email invalide").normalizeEmail(),
-  body("motDePasse") .isLength({ min: 6 }) .withMessage("Mot de passe minimum 6 caracteres"),
-  body("role").optional()
-    .isIn(["etudiant","enseignant","agent_scolarite","admin"])
-    .withMessage("Role invalide"),
-], inscription);
+// ========== CONNEXION ==========
+router.post("/connexion", async (req, res) => {
+  try {
+    const { email, motDePasse } = req.body;
+    
+    if (!email || !motDePasse) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "Email et mot de passe requis" 
+      });
+    }
+    
+    const user = await User.findOne({ email }).select("+motDePasse");
+    
+    if (!user) {
+      return res.status(401).json({ 
+        success: false, 
+        message: "Email ou mot de passe incorrect" 
+      });
+    }
+    
+    const isMatch = await bcrypt.compare(motDePasse, user.motDePasse);
+    if (!isMatch) {
+      return res.status(401).json({ 
+        success: false, 
+        message: "Email ou mot de passe incorrect" 
+      });
+    }
+    
+    const token = jwt.sign(
+      { id: user._id }, 
+      process.env.JWT_SECRET, 
+      { expiresIn: "7d" }
+    );
+    
+    res.json({
+      success: true,
+      message: "Connexion réussie",
+      token,
+      user: {
+        id: user._id,
+        nom: user.nom,
+        prenom: user.prenom,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    console.error("Erreur connexion:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
 
-router.post("/connexion", [
-  body("email")      .isEmail()   .withMessage("Email invalide").normalizeEmail(),
-  body("motDePasse") .notEmpty()  .withMessage("Mot de passe requis"),
-], connexion);
+// ========== OBTENIR MON PROFIL ==========
+router.get("/moi", proteger, async (req, res) => {
+  try {
+    res.json({ success: true, user: req.user });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
 
-router.get("/moi", proteger, moi);
-
-router.patch("/changer-mot-de-passe", proteger, [
-  body("ancienMotDePasse")  .notEmpty()           .withMessage("Ancien mot de passe requis"),
-  body("nouveauMotDePasse") .isLength({ min: 6 }) .withMessage("Nouveau mot de passe minimum 6 caracteres"),
-], changerMotDePasse);
-
-router.patch("/modifier-profil", proteger, [
-  body("nom")    .notEmpty().withMessage("Le nom est requis").trim(),
-  body("prenom") .notEmpty().withMessage("Le prenom est requis").trim(),
-], modifierProfil);
+// ========== ROUTE DE TEST ==========
+router.get("/test", (req, res) => {
+  res.json({ success: true, message: "Route auth fonctionne !" });
+});
 
 module.exports = router;

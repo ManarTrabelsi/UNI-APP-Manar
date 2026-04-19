@@ -75,11 +75,15 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// Hash password
-userSchema.pre("save", async function (next) {
+// ✅ CORRECTION : fonction normale au lieu de fonction fléchée
+userSchema.pre("save", async function(next) {
   if (!this.isModified("motDePasse")) return next();
-  this.motDePasse = await bcrypt.hash(this.motDePasse, 12);
-  next();
+  try {
+    this.motDePasse = await bcrypt.hash(this.motDePasse, 12);
+    next();
+  } catch (error) {
+    next(error);
+  }
 });
 
 // Compare password
