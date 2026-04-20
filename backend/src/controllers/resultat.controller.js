@@ -7,6 +7,7 @@ const {
   genererReleveNotes
 } = require("../services/calcul.service");
 const Inscription = require("../models/Inscription");
+const Resultat = require("../models/Resultat");
 const User = require("../models/User");
 
 // ========== CALCULER UN ECUE SPÉCIFIQUE ==========
@@ -131,6 +132,88 @@ exports.monReleve = async (req, res) => {
     
     res.json(releve);
   } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+// ========== MES RÉSULTATS (pour étudiant connecté) ==========
+exports.mesResultats = async (req, res) => {
+  try {
+    // Trouver l'inscription active de l'étudiant
+    const inscription = await Inscription.findOne({
+      etudiant: req.user._id,
+      statut: "active"
+    }).populate({
+      path: "groupe",
+      populate: {
+        path: "niveau",
+        populate: { path: "filiere" }
+      }
+    });
+    
+    if (!inscription) {
+      return res.status(404).json({
+        success: false,
+        message: "Aucune inscription active trouvée"
+      });
+    }
+    
+    // Récupérer tous les résultats
+    const resultats = await Resultat.find({
+      inscription: inscription._id
+    })
+      .populate("ecue", "codeECUE nom coefficient regime")
+      .populate("ue", "codeUE nom credits")
+      .sort({ semestre: 1, type: 1 });
+    
+    // Organiser par semestre
+    const parSemestre = {};
+    for (const res of resultats) {
+      const semestreKey = res.semestre || "S1";
+      if (!parSemestre[semestreKey]) {
+        parSemestre[semestreKey] = {
+          ecues: [],
+          ues: [],
+          moyenneSemestre: null
+        };
+      }
+      if (res.type === "ECUE") parSemestre[semestreKey].ecues.push(res);
+      if (res.type === "UE") parSemestre[semestreKey].ues.push(res);
+      if (res.type === "SEMESTRE") parSemestre[semestreKey].moyenneSemestre = res.moyenne;
+    }
+    
+    // 🔧 CORRECTION : Calculer la moyenne du semestre si elle n'existe pas
+    for (const [semestreKey, data] of Object.entries(parSemestre)) {
+      if (data.moyenneSemestre === null && data.ues.length > 0) {
+        let sommeMoyennes = 0;
+        let sommeCredits = 0;
+        for (const ue of data.ues) {
+          sommeMoyennes += ue.moyenne * (ue.ue?.credits || 1);
+          sommeCredits += (ue.ue?.credits || 1);
+        }
+        data.moyenneSemestre = sommeCredits > 0 ? Math.round((sommeMoyennes / sommeCredits) * 100) / 100 : 0;
+      }
+    }
+    
+    // Résultat annuel
+    const resultatAnnuel = resultats.find(r => r.type === "ANNEE");
+    
+    res.json({
+      success: true,
+      inscription: {
+        id: inscription._id,
+        niveau: inscription.groupe?.niveau?.nom || "CP1",
+        filiere: inscription.groupe?.niveau?.filiere?.nom || "Informatique",
+        anneeUniversitaire: inscription.anneeUniversitaire
+      },
+      parSemestre,
+      resultatAnnuel: {
+        moyenne: resultatAnnuel?.moyenne || 0,
+        valide: resultatAnnuel?.valide || false,
+        mention: resultatAnnuel?.mention || ""
+      }
+    });
+  } catch (error) {
+    console.error("Erreur mesResultats:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

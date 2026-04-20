@@ -22,6 +22,7 @@ const actualiteRoutes = require("./routes/actualite.routes");
 const demandeRoutes = require("./routes/demande.routes");
 const adminRoutes = require("./routes/admin.routes");
 const pdfRoutes = require("./routes/pdf.routes");
+const userRoutes = require("./routes/users.routes");
 
 const app = express();
 
@@ -51,6 +52,7 @@ app.use("/api/actualites", actualiteRoutes);
 app.use("/api/demandes", demandeRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/pdf", pdfRoutes);
+app.use("/api/users", userRoutes);
 
 // Route de test
 app.get("/", (req, res) => {

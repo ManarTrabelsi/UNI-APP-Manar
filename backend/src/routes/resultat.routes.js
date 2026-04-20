@@ -9,10 +9,12 @@ const {
   sauvegarderResultats,
   genererReleve,
   monReleve,
-  classementGroupe
+  classementGroupe,
+  mesResultats,
 } = require("../controllers/resultat.controller");
 
 // ========== ROUTES ÉTUDIANT ==========
+router.get("/mes-resultats", proteger, autoriser("etudiant"), mesResultats);
 router.get("/mon-releve", proteger, autoriser("etudiant"), monReleve);
 router.get("/mon-releve/:anneeUniversitaire", proteger, autoriser("etudiant"), monReleve);
 

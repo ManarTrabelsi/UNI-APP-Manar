@@ -75,32 +75,33 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// ✅ CORRECTION : fonction normale au lieu de fonction fléchée
-userSchema.pre("save", async function(next) {
-  if (!this.isModified("motDePasse")) return next();
-  try {
-    this.motDePasse = await bcrypt.hash(this.motDePasse, 12);
-    next();
-  } catch (error) {
-    next(error);
-  }
+
+// 🔥 Middleware PRE SAVE (CORRIGÉ)
+userSchema.pre("save", async function () {
+  if (!this.isModified("motDePasse")) return;
+
+  this.motDePasse = await bcrypt.hash(this.motDePasse, 12);
 });
 
-// Compare password
+
+// 🔐 Vérifier mot de passe
 userSchema.methods.verifierMotDePasse = async function (motDePasseSaisi) {
   return bcrypt.compare(motDePasseSaisi, this.motDePasse);
 };
 
-// Remove password from JSON
+
+// 🧹 Supprimer mot de passe du JSON
 userSchema.methods.toJSON = function () {
   const obj = this.toObject();
   delete obj.motDePasse;
   return obj;
 };
 
-// Virtual: nom complet
+
+// 👤 Virtual nom complet
 userSchema.virtual("nomComplet").get(function () {
   return `${this.prenom} ${this.nom}`;
 });
+
 
 module.exports = mongoose.model("User", userSchema);

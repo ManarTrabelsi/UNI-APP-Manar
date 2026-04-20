@@ -8,6 +8,12 @@ import Spinner from './components/ui/Spinner';
 import LoginPage from './pages/shared/LoginPage';
 import AppLayout from './components/layout/AppLayout';
 import AdminDashboard from './pages/admin/DashboardPage';
+import EtudiantDashboard from './pages/etudiant/EtudiantDashboard';
+import GestionUEPage from './pages/admin/GestionUEPage';
+import GestionECUEPage from './pages/admin/GestionECUEPage';
+import GestionGroupesPage from './pages/admin/GestionGroupesPage';
+import GestionInscriptionsPage from './pages/admin/GestionInscriptionsPage';
+import GestionUtilisateursPage from './pages/admin/GestionUtilisateursPage';
 
 // Composant de protection des routes
 const RequireAuth = ({ children, roles }) => {
@@ -45,7 +51,13 @@ const AppRoutes = () => (
       
       {/* Admin */}
       <Route path="/admin/dashboard" element={<AdminDashboard />} />
-      
+      <Route path="/admin/ues" element={<GestionUEPage />} />
+<Route path="/admin/ecues" element={<GestionECUEPage />} />
+<Route path="/admin/groupes" element={<GestionGroupesPage />} />
+<Route path="/admin/inscriptions" element={<GestionInscriptionsPage />} />
+
+<Route path="/admin/users" element={<GestionUtilisateursPage />} />
+
       {/* Scolarité */}
       <Route path="/scolarite/dashboard" element={<div className="p-8">Dashboard Scolarité (à venir)</div>} />
       
@@ -53,6 +65,8 @@ const AppRoutes = () => (
       <Route path="/enseignant/mes-enseignements" element={<div className="p-8">Mes enseignements (à venir)</div>} />
       
       {/* Étudiant */}
+      <Route path="/etudiant/dashboard" element={<EtudiantDashboard />} />
+
       <Route path="/etudiant/mes-demandes" element={<div className="p-8">Mes demandes (à venir)</div>} />
       <Route path="/etudiant/mes-resultats" element={<div className="p-8">Mes résultats (à venir)</div>} />
       
