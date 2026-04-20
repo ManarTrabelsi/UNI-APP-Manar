@@ -14,6 +14,9 @@ import GestionECUEPage from './pages/admin/GestionECUEPage';
 import GestionGroupesPage from './pages/admin/GestionGroupesPage';
 import GestionInscriptionsPage from './pages/admin/GestionInscriptionsPage';
 import GestionUtilisateursPage from './pages/admin/GestionUtilisateursPage';
+import GestionDemandesPage from './pages/admin/GestionDemandesPage';
+import GestionFilieresPage from './pages/admin/GestionFilieresPage';
+import GestionNiveauxPage from './pages/admin/GestionNiveauxPage';
 
 // Composant de protection des routes
 const RequireAuth = ({ children, roles }) => {
@@ -55,8 +58,11 @@ const AppRoutes = () => (
 <Route path="/admin/ecues" element={<GestionECUEPage />} />
 <Route path="/admin/groupes" element={<GestionGroupesPage />} />
 <Route path="/admin/inscriptions" element={<GestionInscriptionsPage />} />
+<Route path="/admin/demandes" element={<GestionDemandesPage />} />
+<Route path="/admin/niveaux" element={<GestionNiveauxPage />} />
 
 <Route path="/admin/users" element={<GestionUtilisateursPage />} />
+<Route path="/admin/filieres" element={<GestionFilieresPage />} />
 
       {/* Scolarité */}
       <Route path="/scolarite/dashboard" element={<div className="p-8">Dashboard Scolarité (à venir)</div>} />
