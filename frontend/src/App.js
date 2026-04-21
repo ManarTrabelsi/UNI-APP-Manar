@@ -29,6 +29,7 @@ import MesDemandesPage from './pages/etudiant/MesDemandesPage';
 import CoursEtudiantPage from './pages/etudiant/CoursEtudiantPage';
 import ActualitesPage from './pages/etudiant/ActualitesPage';
 import EmploiDuTempsPage from './pages/etudiant/EmploiDuTempsPage';
+import AssignmentsPage from './pages/etudiant/AssignmentsPage';
 
 /* ── Garde d'authentification ── */
 const RequireAuth = ({ children, roles }) => {
@@ -104,6 +105,7 @@ const AppRoutes = () => (
       <Route path="/etudiant/emploi-du-temps" element={<EmploiDuTempsPage />} />
       <Route path="/etudiant/actualites" element={<ActualitesPage />} />
       <Route path="/etudiant/mes-demandes" element={<MesDemandesPage />} />
+<Route path="/etudiant/devoirs" element={<AssignmentsPage />} />
 
       {/* Pages partagées (accessible à tous les rôles) */}
       <Route path="/actualites" element={<ActualitesPage />} />

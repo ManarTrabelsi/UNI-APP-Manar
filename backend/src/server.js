@@ -24,6 +24,7 @@ const adminRoutes = require("./routes/admin.routes");
 const pdfRoutes = require("./routes/pdf.routes");
 const userRoutes = require("./routes/users.routes");
 const emploiDuTempsRoutes = require("./routes/emploiDuTemps.routes"); // ← NOUVEAU
+const assignmentRoutes = require("./routes/assignment.routes");
 
 const app = express();
 
@@ -58,7 +59,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/pdf", pdfRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/emploi-du-temps", emploiDuTempsRoutes); // ← NOUVEAU
-
+app.use("/api/assignments", assignmentRoutes);
 // ── Route de santé ──
 app.get("/", (req, res) => {
   res.json({

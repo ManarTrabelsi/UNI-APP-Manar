@@ -17,6 +17,7 @@ const coursRoutes = require("./cours.routes");
 const actualiteRoutes = require("./actualite.routes");
 const demandeRoutes = require("./demande.routes");
 const adminRoutes = require("./admin.routes");
+const assignmentRoutes = require("./assignment.routes");
 
 // Monter les routes
 router.use("/auth", authRoutes);
@@ -34,6 +35,7 @@ router.use("/cours", coursRoutes);
 router.use("/actualites", actualiteRoutes);
 router.use("/demandes", demandeRoutes);
 router.use("/admin", adminRoutes);
+router.use("/assignments", assignmentRoutes);
 
 // Route d'accueil
 router.get("/", (req, res) => {

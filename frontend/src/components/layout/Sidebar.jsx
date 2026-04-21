@@ -50,6 +50,8 @@ const Sidebar = () => {
     { to: '/etudiant/emploi-du-temps', icon: FiCalendar, label: 'Emploi du temps' },
     { to: '/etudiant/actualites', icon: FiRss, label: 'Actualités' },
     { to: '/etudiant/mes-demandes', icon: FiFileText, label: 'Mes demandes' },
+    { to: '/etudiant/devoirs', icon: FiFileText, label: 'Devoirs' }
+
   ];
 
   // ========== MENU CHEF DÉPARTEMENT ==========
