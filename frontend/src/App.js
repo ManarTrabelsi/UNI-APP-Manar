@@ -6,10 +6,14 @@ import './styles/index.css';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Spinner from './components/ui/Spinner';
 import DeposerCours from './pages/enseignant/DeposerCours';
+import ScolariteDashboard from './pages/scolarite/ScolariteDashboard';
+import PublierNotes from './pages/scolarite/PublierNotes';
+import MesNotes from './pages/etudiant/MesNotes';
 
 // Layout
 import AppLayout from './components/layout/AppLayout';
 import MesModules from './pages/enseignant/MesModules';
+import GererActualites from './pages/admin/GererActualites';
 
 // Pages Auth
 import LoginPage from './pages/shared/LoginPage';
@@ -89,16 +93,18 @@ const AppRoutes = () => (
       <Route path="/admin/niveaux" element={<GestionNiveauxPage />} />
       <Route path="/admin/users" element={<GestionUtilisateursPage />} />
       <Route path="/admin/filieres" element={<GestionFilieresPage />} />
+<Route path="/admin/actualites" element={<GererActualites />} />
 
       {/* ── Scolarité ── */}
-      <Route
-        path="/scolarite/dashboard"
-        element={<div className="p-8">Dashboard Scolarité (à venir)</div>}
-      />
+     
       <Route
         path="/scolarite/demandes"
         element={<GestionDemandesPage />}
       />
+<Route path="/scolarite/actualites" element={<GererActualites />} />
+      <Route path="/scolarite/inscriptions" element={<GestionInscriptionsPage />} />
+<Route path="/scolarite/dashboard" element={<ScolariteDashboard />} />
+<Route path="/scolarite/notes" element={<PublierNotes />} />
 
       {/* ── Enseignant ── */}
       <Route
@@ -119,6 +125,7 @@ const AppRoutes = () => (
       <Route path="/etudiant/actualites" element={<ActualitesPage />} />
       <Route path="/etudiant/mes-demandes" element={<MesDemandesPage />} />
 <Route path="/etudiant/devoirs" element={<AssignmentsPage />} />
+<Route path="/etudiant/notes" element={<MesNotes />} />
 
       {/* Pages partagées (accessible à tous les rôles) */}
       <Route path="/actualites" element={<ActualitesPage />} />

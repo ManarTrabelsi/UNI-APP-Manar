@@ -1,375 +1,295 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  FiPlus, FiEdit2, FiTrash2, FiRefreshCw, FiSearch, 
-  FiUsers, FiUserCheck, FiUserX, FiShield, FiMail,
-  FiUser, FiLock, FiEye, FiEyeOff, FiX, FiCheck
-} from 'react-icons/fi';
+import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
-import PageHeader from '../../components/layout/PageHeader';
-import Card from '../../components/ui/Card';
-import Button from '../../components/ui/Button';
-import Spinner from '../../components/ui/Spinner';
-import Modal from '../../components/ui/Modal';
-import Input from '../../components/ui/Input';
-import Select from '../../components/ui/Select';
 
-const ROLES = [
-  { value: 'etudiant', label: 'Étudiant', color: 'blue' },
-  { value: 'enseignant', label: 'Enseignant', color: 'green' },
-  { value: 'scolarite', label: 'Scolarité', color: 'purple' },
-  { value: 'chef_departement', label: 'Chef Département', color: 'orange' },
-  { value: 'admin', label: 'Administrateur', color: 'red' },
-];
-
-const GestionUtilisateursPage = () => {
-  const { user: currentUser } = useAuth();
+const GererUtilisateurs = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [filtreRole, setFiltreRole] = useState('');
-  const [filtreActif, setFiltreActif] = useState('');
-  
-  // Modal state
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState('create');
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({
+  const [showModal, setShowModal] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [filterRole, setFilterRole] = useState('all');
+  const [form, setForm] = useState({
     nom: '',
     prenom: '',
     email: '',
     motDePasse: '',
     role: 'etudiant',
-    actif: true,
-    telephone: '',
-    adresse: ''
+    actif: true
   });
-  const [formErrors, setFormErrors] = useState({});
 
   // Charger les utilisateurs
-  const fetchData = useCallback(async () => {
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
     setLoading(true);
     try {
-      const res = await api.get('/users', { params: { limit: 500 } });
+const res = await api.get('/users?limit=500');
       setUsers(res.data.users || []);
     } catch (error) {
-      console.error("Erreur chargement:", error);
-      toast.error("Erreur lors du chargement des utilisateurs");
+      console.error('Erreur chargement:', error);
+      toast.error('Impossible de charger les utilisateurs');
     } finally {
       setLoading(false);
     }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  };
 
   // Filtrer les utilisateurs
-  const usersFiltres = users.filter(user => {
-    const matchSearch = !search || 
-      user.nom?.toLowerCase().includes(search.toLowerCase()) ||
-      user.prenom?.toLowerCase().includes(search.toLowerCase()) ||
-      user.email?.toLowerCase().includes(search.toLowerCase());
-    const matchRole = !filtreRole || user.role === filtreRole;
-    const matchActif = !filtreActif || 
-      (filtreActif === 'actif' && user.actif) ||
-      (filtreActif === 'inactif' && !user.actif);
-    return matchSearch && matchRole && matchActif;
+  const filteredUsers = users.filter(user => {
+    if (filterRole === 'all') return true;
+    return user.role === filterRole;
   });
 
-  // Ouvrir modal de création
+  // Ouvrir modal pour créer
   const openCreateModal = () => {
-    setModalMode('create');
-    setSelectedUser(null);
-    setFormData({
+    setEditingUser(null);
+    setForm({
       nom: '',
       prenom: '',
       email: '',
       motDePasse: '',
       role: 'etudiant',
-      actif: true,
-      telephone: '',
-      adresse: ''
+      actif: true
     });
-    setFormErrors({});
-    setModalOpen(true);
+    setShowModal(true);
   };
 
-  // Ouvrir modal d'édition
+  // Ouvrir modal pour modifier
   const openEditModal = (user) => {
-    setModalMode('edit');
-    setSelectedUser(user);
-    setFormData({
+    setEditingUser(user);
+    setForm({
       nom: user.nom || '',
       prenom: user.prenom || '',
       email: user.email || '',
       motDePasse: '',
       role: user.role || 'etudiant',
-      actif: user.actif !== false,
-      telephone: user.telephone || '',
-      adresse: user.adresse || ''
+      actif: user.actif !== false
     });
-    setFormErrors({});
-    setModalOpen(true);
+    setShowModal(true);
   };
 
-  // Valider le formulaire
-  const validateForm = () => {
-    const errors = {};
-    if (!formData.nom.trim()) errors.nom = "Le nom est requis";
-    if (!formData.prenom.trim()) errors.prenom = "Le prénom est requis";
-    if (!formData.email.trim()) errors.email = "L'email est requis";
-    if (!/\S+@\S+\.\S+/.test(formData.email)) errors.email = "Email invalide";
-    if (modalMode === 'create' && !formData.motDePasse) errors.motDePasse = "Le mot de passe est requis";
-    if (formData.motDePasse && formData.motDePasse.length < 6) errors.motDePasse = "Minimum 6 caractères";
-    if (!formData.role) errors.role = "Le rôle est requis";
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  // Sauvegarder utilisateur
+  // Sauvegarder (création ou modification)
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateForm()) return;
     
-    setSubmitting(true);
+    if (!form.nom || !form.prenom || !form.email) {
+      toast.error('Veuillez remplir tous les champs obligatoires');
+      return;
+    }
+
     try {
-      const data = {
-        nom: formData.nom,
-        prenom: formData.prenom,
-        email: formData.email,
-        role: formData.role,
-        actif: formData.actif,
-        telephone: formData.telephone || null,
-        adresse: formData.adresse || ''
-      };
-      
-      if (modalMode === 'create') {
-        data.motDePasse = formData.motDePasse;
-        await api.post('/auth/inscription', data);
-        toast.success("Utilisateur créé avec succès");
+      if (editingUser) {
+        // Modification
+        const updateData = {
+          nom: form.nom,
+          prenom: form.prenom,
+          email: form.email,
+          role: form.role,
+          actif: form.actif
+        };
+        await api.patch(`/users/${editingUser._id}`, updateData);
+        toast.success('Utilisateur modifié avec succès');
       } else {
-        await api.patch(`/users/${selectedUser._id}`, data);
-        if (formData.motDePasse) {
-          await api.patch(`/users/${selectedUser._id}/password`, { motDePasse: formData.motDePasse });
+        // Création
+        if (!form.motDePasse || form.motDePasse.length < 6) {
+          toast.error('Mot de passe doit contenir au moins 6 caractères');
+          return;
         }
-        toast.success("Utilisateur modifié avec succès");
+        await api.post('/auth/inscription', {
+          nom: form.nom,
+          prenom: form.prenom,
+          email: form.email,
+          motDePasse: form.motDePasse,
+          role: form.role
+        });
+        toast.success('Utilisateur créé avec succès');
       }
-      setModalOpen(false);
-      fetchData();
+      setShowModal(false);
+      fetchUsers();
     } catch (error) {
-      console.error("Erreur sauvegarde:", error);
-      toast.error(error?.response?.data?.message || "Erreur lors de la sauvegarde");
-    } finally {
-      setSubmitting(false);
+      console.error('Erreur sauvegarde:', error);
+      toast.error(error.response?.data?.message || 'Erreur lors de la sauvegarde');
     }
   };
 
-  // Activer/Désactiver utilisateur
-  const handleToggleActif = async (user) => {
+  // Changer statut actif/inactif
+  const toggleActif = async (user) => {
     try {
       await api.patch(`/users/${user._id}/actif`);
       toast.success(`Compte ${user.actif ? 'désactivé' : 'activé'} avec succès`);
-      fetchData();
+      fetchUsers();
     } catch (error) {
-      console.error("Erreur:", error);
-      toast.error("Erreur lors du changement de statut");
+      console.error('Erreur changement statut:', error);
+      toast.error('Erreur lors du changement de statut');
     }
   };
 
   // Supprimer utilisateur
-  const handleDelete = async (user) => {
-    if (!window.confirm(`Supprimer l'utilisateur "${user.prenom} ${user.nom}" ?\nCette action est irréversible.`)) return;
-    
+  const deleteUser = async (user) => {
+    if (!window.confirm(`Supprimer ${user.prenom} ${user.nom} ?`)) return;
     try {
       await api.delete(`/users/${user._id}`);
-      toast.success("Utilisateur supprimé avec succès");
-      fetchData();
+      toast.success('Utilisateur supprimé avec succès');
+      fetchUsers();
     } catch (error) {
-      console.error("Erreur suppression:", error);
-      toast.error(error?.response?.data?.message || "Erreur lors de la suppression");
+      console.error('Erreur suppression:', error);
+      toast.error('Erreur lors de la suppression');
     }
   };
 
-  // Obtenir la couleur du rôle
-  const getRoleColor = (role) => {
-    switch (role) {
-      case 'admin': return 'bg-red-100 text-red-700';
-      case 'scolarite': return 'bg-purple-100 text-purple-700';
-      case 'enseignant': return 'bg-green-100 text-green-700';
-      case 'chef_departement': return 'bg-orange-100 text-orange-700';
-      default: return 'bg-blue-100 text-blue-700';
-    }
+  const getRoleBadge = (role) => {
+    const roles = {
+      admin: { text: 'Admin', color: 'bg-red-100 text-red-700' },
+      scolarite: { text: 'Scolarité', color: 'bg-purple-100 text-purple-700' },
+      enseignant: { text: 'Enseignant', color: 'bg-blue-100 text-blue-700' },
+      etudiant: { text: 'Étudiant', color: 'bg-green-100 text-green-700' },
+      chef_departement: { text: 'Chef Dépt', color: 'bg-orange-100 text-orange-700' }
+    };
+    const r = roles[role] || { text: role, color: 'bg-slate-100 text-slate-700' };
+    return <span className={`px-2 py-1 rounded-full text-xs font-semibold ${r.color}`}>{r.text}</span>;
   };
 
-  // Obtenir le libellé du rôle
-  const getRoleLabel = (role) => {
-    const r = ROLES.find(r => r.value === role);
-    return r ? r.label : role;
-  };
-
-  if (loading) return <Spinner text="Chargement des utilisateurs..." />;
+  if (loading) {
+    return (
+      <div className="p-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-10 bg-slate-200 rounded w-1/4"></div>
+          <div className="h-64 bg-slate-100 rounded-xl"></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-8 max-w-[1400px] mx-auto space-y-6">
-      <PageHeader 
-        title="Gestion des Utilisateurs"
-        subtitle="Gérer les comptes étudiants, enseignants, et personnels"
-        action={
-          <Button variant="primary" icon={FiPlus} onClick={openCreateModal}>
-            Nouvel utilisateur
-          </Button>
-        }
-      />
+    <div className="p-6 max-w-7xl mx-auto">
+      {/* En-tête */}
+      <div className="flex flex-wrap justify-between items-center mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">👥 Gérer les utilisateurs</h1>
+          <p className="text-slate-500 text-sm mt-1">Créez, modifiez et gérez les comptes</p>
+        </div>
+        <button
+          onClick={openCreateModal}
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition"
+        >
+          ➕ Nouvel utilisateur
+        </button>
+      </div>
 
       {/* Filtres */}
-      <Card className="p-4">
-        <div className="flex flex-wrap gap-4 items-end">
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-              Rechercher
-            </label>
-            <div className="relative">
-              <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Nom, prénom ou email..."
-                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-              />
-            </div>
-          </div>
-          
-          <div className="w-48">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-              Rôle
-            </label>
-            <Select
-              value={filtreRole}
-              onChange={(e) => setFiltreRole(e.target.value)}
-              options={[
-                { value: '', label: 'Tous' },
-                ...ROLES
-              ]}
-              className="!bg-slate-50"
-            />
-          </div>
-          
-          <div className="w-40">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-              Statut
-            </label>
-            <Select
-              value={filtreActif}
-              onChange={(e) => setFiltreActif(e.target.value)}
-              options={[
-                { value: '', label: 'Tous' },
-                { value: 'actif', label: 'Actifs' },
-                { value: 'inactif', label: 'Inactifs' }
-              ]}
-              className="!bg-slate-50"
-            />
-          </div>
-          
-          <Button 
-            variant="secondary" 
-            icon={FiRefreshCw} 
-            onClick={fetchData}
-            className="h-10"
+      <div className="bg-white rounded-xl border shadow-sm p-4 mb-6">
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setFilterRole('all')}
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+              filterRole === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
           >
-            Actualiser
-          </Button>
+            Tous ({users.length})
+          </button>
+          <button
+            onClick={() => setFilterRole('etudiant')}
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+              filterRole === 'etudiant' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            Étudiants ({users.filter(u => u.role === 'etudiant').length})
+          </button>
+          <button
+            onClick={() => setFilterRole('enseignant')}
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+              filterRole === 'enseignant' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            Enseignants ({users.filter(u => u.role === 'enseignant').length})
+          </button>
+          <button
+            onClick={() => setFilterRole('scolarite')}
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+              filterRole === 'scolarite' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            Scolarité ({users.filter(u => u.role === 'scolarite').length})
+          </button>
+          <button
+            onClick={() => setFilterRole('admin')}
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+              filterRole === 'admin' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            Admins ({users.filter(u => u.role === 'admin').length})
+          </button>
         </div>
-      </Card>
+      </div>
 
-      {/* Liste des utilisateurs */}
-      <Card>
+      {/* Tableau des utilisateurs */}
+      <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50">
-                <th className="text-left py-3 px-4 text-xs font-bold text-slate-400">Utilisateur</th>
-                <th className="text-left py-3 px-4 text-xs font-bold text-slate-400">Email</th>
-                <th className="text-center py-3 px-4 text-xs font-bold text-slate-400">Rôle</th>
-                <th className="text-center py-3 px-4 text-xs font-bold text-slate-400">Statut</th>
-                <th className="text-center py-3 px-4 text-xs font-bold text-slate-400">Date</th>
-                <th className="text-center py-3 px-4 text-xs font-bold text-slate-400">Actions</th>
+              <tr className="bg-slate-50 border-b">
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Utilisateur</th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Email</th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Rôle</th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Statut</th>
+                <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50">
-              {usersFiltres.length === 0 ? (
+            <tbody className="divide-y">
+              {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="text-center py-12 text-slate-400">
-                    <FiUsers className="mx-auto mb-2" size={32} />
+                  <td colSpan="5" className="text-center py-12 text-slate-400">
                     Aucun utilisateur trouvé
                   </td>
                 </tr>
               ) : (
-                usersFiltres.map((user) => (
-                  <tr key={user._id} className="hover:bg-slate-50/50 transition-colors">
+                filteredUsers.map(user => (
+                  <tr key={user._id} className="hover:bg-slate-50 transition">
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold">
+                        <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
                           {user.prenom?.[0]}{user.nom?.[0]}
                         </div>
                         <div>
-                          <p className="font-semibold text-slate-800">
-                            {user.prenom} {user.nom}
-                          </p>
-                          <p className="text-xs text-slate-400">ID: {user._id.slice(-6)}</p>
+                          <p className="font-semibold text-slate-800">{user.prenom} {user.nom}</p>
+                          <p className="text-xs text-slate-400">ID: {user._id?.slice(-6)}</p>
                         </div>
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="flex items-center gap-2">
-                        <FiMail className="text-slate-400" size={14} />
-                        <span className="text-sm">{user.email}</span>
-                      </div>
+                      <p className="text-sm text-slate-600">{user.email}</p>
                     </td>
-                    <td className="py-3 px-4 text-center">
-                      <span className={`px-2 py-1 rounded-full text-xs font-bold ${getRoleColor(user.role)}`}>
-                        {getRoleLabel(user.role)}
-                      </span>
+                    <td className="py-3 px-4">
+                      {getRoleBadge(user.role)}
                     </td>
-                    <td className="py-3 px-4 text-center">
-                      <span className={`px-2 py-1 rounded-full text-xs font-bold ${
-                        user.actif ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                      }`}>
+                    <td className="py-3 px-4">
+                      <span className={`px-2 py-1 rounded-full text-xs font-semibold ${user.actif ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                         {user.actif ? 'Actif' : 'Inactif'}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-center text-sm">
-                      {new Date(user.createdAt).toLocaleDateString('fr-FR')}
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <div className="flex items-center justify-center gap-2">
+                    <td className="py-3 px-4">
+                      <div className="flex justify-center gap-2">
                         <button
                           onClick={() => openEditModal(user)}
-                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
                           title="Modifier"
-                          disabled={user._id === currentUser?._id && modalMode === 'edit'}
                         >
-                          <FiEdit2 size={16} />
+                          ✏️
                         </button>
                         <button
-                          onClick={() => handleToggleActif(user)}
-                          className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                          onClick={() => toggleActif(user)}
+                          className={`p-2 rounded-lg transition ${user.actif ? 'text-orange-600 hover:bg-orange-50' : 'text-green-600 hover:bg-green-50'}`}
                           title={user.actif ? 'Désactiver' : 'Activer'}
-                          disabled={user._id === currentUser?._id}
                         >
-                          {user.actif ? <FiUserX size={16} /> : <FiUserCheck size={16} />}
+                          {user.actif ? '🔒' : '🔓'}
                         </button>
                         <button
-                          onClick={() => handleDelete(user)}
-                          className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          onClick={() => deleteUser(user)}
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
                           title="Supprimer"
-                          disabled={user._id === currentUser?._id}
                         >
-                          <FiTrash2 size={16} />
+                          🗑️
                         </button>
                       </div>
                     </td>
@@ -379,112 +299,117 @@ const GestionUtilisateursPage = () => {
             </tbody>
           </table>
         </div>
-        
-        {/* Résumé */}
-        <div className="mt-4 pt-4 border-t border-slate-100 flex justify-between text-xs text-slate-500">
-          <span>Total: {users.length} utilisateurs</span>
-          <span>Affichage de {usersFiltres.length} utilisateurs</span>
-        </div>
-      </Card>
+      </div>
 
-      {/* Modal de création/édition */}
-      <Modal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={modalMode === 'create' ? "Créer un utilisateur" : "Modifier l'utilisateur"}
-        size="md"
-      >
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="grid grid-cols-2 gap-4">
-            <Input
-              label="Prénom"
-              required
-              value={formData.prenom}
-              onChange={(e) => setFormData({ ...formData, prenom: e.target.value })}
-              error={formErrors.prenom}
-            />
-            <Input
-              label="Nom"
-              required
-              value={formData.nom}
-              onChange={(e) => setFormData({ ...formData, nom: e.target.value })}
-              error={formErrors.nom}
-            />
+      {/* MODAL CRÉATION/MODIFICATION */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-slate-800">
+                {editingUser ? '✏️ Modifier utilisateur' : '➕ Nouvel utilisateur'}
+              </h2>
+              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600">✕</button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Prénom *</label>
+                  <input
+                    type="text"
+                    value={form.prenom}
+                    onChange={(e) => setForm({...form, prenom: e.target.value})}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Nom *</label>
+                  <input
+                    type="text"
+                    value={form.nom}
+                    onChange={(e) => setForm({...form, nom: e.target.value})}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Email *</label>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm({...form, email: e.target.value})}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  required
+                />
+              </div>
+
+              {!editingUser && (
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Mot de passe *</label>
+                  <input
+                    type="password"
+                    value={form.motDePasse}
+                    onChange={(e) => setForm({...form, motDePasse: e.target.value})}
+                    placeholder="Minimum 6 caractères"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                    required={!editingUser}
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Rôle</label>
+                <select
+                  value={form.role}
+                  onChange={(e) => setForm({...form, role: e.target.value})}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                >
+                  <option value="etudiant">📚 Étudiant</option>
+                  <option value="enseignant">👨‍🏫 Enseignant</option>
+                  <option value="scolarite">📋 Scolarité</option>
+                  <option value="admin">🔧 Admin</option>
+                  <option value="chef_departement">👔 Chef département</option>
+                </select>
+              </div>
+
+              {editingUser && (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="actif"
+                    checked={form.actif}
+                    onChange={(e) => setForm({...form, actif: e.target.checked})}
+                    className="w-4 h-4 text-blue-600 rounded"
+                  />
+                  <label htmlFor="actif" className="text-sm text-slate-700">Compte actif</label>
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="flex-1 px-4 py-2 border border-slate-200 text-slate-600 rounded-lg font-semibold hover:bg-slate-50 transition"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
+                >
+                  {editingUser ? '💾 Enregistrer' : '➕ Créer'}
+                </button>
+              </div>
+            </form>
           </div>
-          
-          <Input
-            label="Email"
-            type="email"
-            required
-            value={formData.email}
-            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            error={formErrors.email}
-          />
-          
-          <div className="relative">
-            <Input
-              label={modalMode === 'create' ? "Mot de passe" : "Nouveau mot de passe (optionnel)"}
-              type={showPassword ? 'text' : 'password'}
-              required={modalMode === 'create'}
-              value={formData.motDePasse}
-              onChange={(e) => setFormData({ ...formData, motDePasse: e.target.value })}
-              error={formErrors.motDePasse}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-9 text-slate-400 hover:text-slate-600"
-            >
-              {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
-            </button>
-          </div>
-          
-          <div className="grid grid-cols-2 gap-4">
-            <Select
-              label="Rôle"
-              required
-              value={formData.role}
-              onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-              options={ROLES}
-              error={formErrors.role}
-            />
-            <Select
-              label="Statut"
-              value={formData.actif ? 'actif' : 'inactif'}
-              onChange={(e) => setFormData({ ...formData, actif: e.target.value === 'actif' })}
-              options={[
-                { value: 'actif', label: 'Actif' },
-                { value: 'inactif', label: 'Inactif' }
-              ]}
-            />
-          </div>
-          
-          <Input
-            label="Téléphone"
-            value={formData.telephone}
-            onChange={(e) => setFormData({ ...formData, telephone: e.target.value })}
-            placeholder="Optionnel"
-          />
-          
-          <Input
-            label="Adresse"
-            value={formData.adresse}
-            onChange={(e) => setFormData({ ...formData, adresse: e.target.value })}
-            placeholder="Optionnel"
-          />
-          
-          <div className="flex gap-3 pt-4">
-            <Button type="button" variant="secondary" onClick={() => setModalOpen(false)} className="flex-1">
-              Annuler
-            </Button>
-            <Button type="submit" loading={submitting} className="flex-1">
-              {modalMode === 'create' ? 'Créer' : 'Enregistrer'}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        </div>
+      )}
     </div>
   );
 };
 
-export default GestionUtilisateursPage;
+export default GererUtilisateurs;

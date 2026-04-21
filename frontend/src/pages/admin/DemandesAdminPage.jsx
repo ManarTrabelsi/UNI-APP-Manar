@@ -1,209 +1,375 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
-import { FiFileText, FiUser, FiMail, FiExternalLink, FiSettings } from 'react-icons/fi';
-import { demandesService } from '../../services/demandes.service';
-import useDemandes from '../../hooks/useDemandes';
-import usePagination from '../../hooks/usePagination';
-import useDebounce from '../../hooks/useDebounce';
-import PageHeader from '../../components/layout/PageHeader';
-import DemandeCard from '../../components/demandes/DemandeCard';
-import StatutForm from '../../components/demandes/StatutForm';
-import FiltresBar from '../../components/demandes/FiltresBar';
-import Modal from '../../components/ui/Modal';
-import Spinner from '../../components/ui/Spinner';
-import EmptyState from '../../components/ui/EmptyState';
-import Pagination from '../../components/ui/Pagination';
-import Badge from '../../components/ui/Badge';
-import Button from '../../components/ui/Button';
-import { formatDate, labelType } from '../../utils/helpers';
+import api from '../../services/api';
 
-const DemandesAgentPage = () => {
+const GererDemandes = () => {
+  const [demandes, setDemandes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
   const [selectedDemande, setSelectedDemande] = useState(null);
-  const [showStatut, setShowStatut] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [filtres, setFiltres] = useState({ statut: '', type: '', search: '' });
-  const { page, nextPage, prevPage, goToPage, resetPage } = usePagination();
+  const [filterStatut, setFilterStatut] = useState('');
+  const [filterType, setFilterType] = useState('');
+  const [form, setForm] = useState({
+    statut: '',
+    commentaireAgent: ''
+  });
 
-  const searchDebounce = useDebounce(filtres.search);
+  useEffect(() => {
+    fetchDemandes();
+  }, []);
 
-  const { demandes, total, totalPages, loading, error, refetch } = useDemandes(
-    demandesService.toutes,
-    { statut: filtres.statut, type: filtres.type, search: searchDebounce, page, limit: 10 }
-  );
-
-  const handleFiltres = (f) => { setFiltres(f); resetPage(); };
-
-  const handleVoir = (d) => { setSelectedDemande(d); };
-
-  const handleStatut = async (data) => {
-    setSubmitting(true);
+  const fetchDemandes = async () => {
+    setLoading(true);
     try {
-      await demandesService.changerStatut(selectedDemande._id, data);
-      toast.success('Dossier mis à jour avec succès');
-      setShowStatut(false);
-      setSelectedDemande(null);
-      refetch();
-    } catch (err) {
-      toast.error(err?.response?.data?.message || 'Erreur lors de la mise à jour');
+      const res = await api.get('/demandes');
+      setDemandes(res.data.demandes || []);
+    } catch (error) {
+      console.error('Erreur chargement demandes:', error);
+      toast.error('Impossible de charger les demandes');
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
   };
 
+  // Filtrer les demandes
+  let filteredDemandes = demandes;
+  if (filterStatut) {
+    filteredDemandes = filteredDemandes.filter(d => d.statut === filterStatut);
+  }
+  if (filterType) {
+    filteredDemandes = filteredDemandes.filter(d => d.type === filterType);
+  }
+
+  const openTraiterModal = (demande) => {
+    setSelectedDemande(demande);
+    setForm({
+      statut: demande.statut,
+      commentaireAgent: demande.commentaireAgent || ''
+    });
+    setShowModal(true);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!form.statut) {
+      toast.error('Veuillez sélectionner un statut');
+      return;
+    }
+
+    try {
+      await api.patch(`/demandes/${selectedDemande._id}/statut`, {
+        statut: form.statut,
+        commentaireAgent: form.commentaireAgent
+      });
+      toast.success('Demande traitée avec succès');
+      setShowModal(false);
+      fetchDemandes();
+    } catch (error) {
+      console.error('Erreur traitement:', error);
+      toast.error(error.response?.data?.message || 'Erreur lors du traitement');
+    }
+  };
+
+  const getTypeLabel = (type) => {
+    const types = {
+      attestation_inscription: '📄 Attestation d\'inscription',
+      releve_notes: '📊 Relevé de notes',
+      reclamation: '⚠️ Réclamation',
+      autre: '📝 Autre'
+    };
+    return types[type] || type;
+  };
+
+  const getStatutBadge = (statut) => {
+    const statuts = {
+      en_attente: { text: '⏳ En attente', color: 'bg-yellow-100 text-yellow-700' },
+      en_cours: { text: '🔄 En cours', color: 'bg-blue-100 text-blue-700' },
+      traitee: { text: '✅ Traitée', color: 'bg-green-100 text-green-700' },
+      refusee: { text: '❌ Refusée', color: 'bg-red-100 text-red-700' }
+    };
+    const s = statuts[statut] || { text: statut, color: 'bg-slate-100 text-slate-700' };
+    return <span className={`px-2 py-1 rounded-full text-xs font-semibold ${s.color}`}>{s.text}</span>;
+  };
+
+  const formatDate = (date) => {
+    return new Date(date).toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  // Statistiques
+  const stats = {
+    total: demandes.length,
+    enAttente: demandes.filter(d => d.statut === 'en_attente').length,
+    enCours: demandes.filter(d => d.statut === 'en_cours').length,
+    traitees: demandes.filter(d => d.statut === 'traitee').length,
+    refusees: demandes.filter(d => d.statut === 'refusee').length
+  };
+
+  if (loading) {
+    return (
+      <div className="p-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-10 bg-slate-200 rounded w-1/4"></div>
+          <div className="grid grid-cols-4 gap-4">
+            {[1,2,3,4].map(i => <div key={i} className="h-24 bg-slate-100 rounded-xl"></div>)}
+          </div>
+          <div className="h-64 bg-slate-100 rounded-xl"></div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-6">
-      <PageHeader 
-        title="Gestion des Demandes" 
-        subtitle="Consultez et traitez les dossiers académiques des étudiants" 
-      />
-      
-      <FiltresBar filtres={filtres} onChange={handleFiltres} showSearch />
-
-      {loading && (
-        <div className="py-20 flex justify-center">
-          <Spinner text="Récupération des dossiers..." />
+    <div className="p-6 max-w-7xl mx-auto">
+      {/* En-tête */}
+      <div className="flex flex-wrap justify-between items-center mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">📋 Traiter les demandes</h1>
+          <p className="text-slate-500 text-sm mt-1">Gérez les demandes des étudiants</p>
         </div>
-      )}
+        <button
+          onClick={fetchDemandes}
+          className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-semibold hover:bg-slate-200 transition"
+        >
+          🔄 Actualiser
+        </button>
+      </div>
 
-      {error && (
-        <div className="p-6 bg-red-50 border border-red-100 rounded-2xl text-red-600 text-sm font-bold flex items-center gap-3">
-          <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-          {error}
+      {/* Statistiques */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+        <div className="bg-white rounded-xl border p-4 text-center">
+          <div className="text-2xl mb-1">📋</div>
+          <div className="text-2xl font-bold text-slate-800">{stats.total}</div>
+          <div className="text-xs text-slate-500">Total</div>
         </div>
-      )}
+        <div className="bg-yellow-50 rounded-xl border border-yellow-200 p-4 text-center">
+          <div className="text-2xl mb-1">⏳</div>
+          <div className="text-2xl font-bold text-yellow-700">{stats.enAttente}</div>
+          <div className="text-xs text-yellow-600">En attente</div>
+        </div>
+        <div className="bg-blue-50 rounded-xl border border-blue-200 p-4 text-center">
+          <div className="text-2xl mb-1">🔄</div>
+          <div className="text-2xl font-bold text-blue-700">{stats.enCours}</div>
+          <div className="text-xs text-blue-600">En cours</div>
+        </div>
+        <div className="bg-green-50 rounded-xl border border-green-200 p-4 text-center">
+          <div className="text-2xl mb-1">✅</div>
+          <div className="text-2xl font-bold text-green-700">{stats.traitees}</div>
+          <div className="text-xs text-green-600">Traitées</div>
+        </div>
+        <div className="bg-red-50 rounded-xl border border-red-200 p-4 text-center">
+          <div className="text-2xl mb-1">❌</div>
+          <div className="text-2xl font-bold text-red-700">{stats.refusees}</div>
+          <div className="text-xs text-red-600">Refusées</div>
+        </div>
+      </div>
 
-      {!loading && !error && demandes.length === 0 && (
-        <EmptyState 
-          title="Aucun résultat" 
-          description="Ajustez vos filtres ou votre recherche pour trouver des dossiers." 
-        />
-      )}
-
-      {!loading && !error && demandes.length > 0 && (
-        <div className="animate-in fade-in duration-500">
-          <div className="grid grid-cols-1 gap-4 mb-8">
-            {demandes.map((d) => (
-              <DemandeCard 
-                key={d._id} 
-                demande={d} 
-                showEtudiant 
-                onVoir={handleVoir} 
-              />
-            ))}
+      {/* Filtres */}
+      <div className="bg-white rounded-xl border shadow-sm p-4 mb-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2">
+            <label className="text-sm font-semibold text-slate-600">Statut :</label>
+            <select
+              value={filterStatut}
+              onChange={(e) => setFilterStatut(e.target.value)}
+              className="px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+            >
+              <option value="">Tous</option>
+              <option value="en_attente">⏳ En attente</option>
+              <option value="en_cours">🔄 En cours</option>
+              <option value="traitee">✅ Traitée</option>
+              <option value="refusee">❌ Refusée</option>
+            </select>
           </div>
           
-          <Pagination 
-            page={page} 
-            totalPages={totalPages} 
-            total={total} 
-            limit={10}
-            onPrev={prevPage} 
-            onNext={nextPage} 
-            onPage={goToPage} 
-          />
+          <div className="flex items-center gap-2">
+            <label className="text-sm font-semibold text-slate-600">Type :</label>
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              className="px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+            >
+              <option value="">Tous</option>
+              <option value="attestation_inscription">📄 Attestation</option>
+              <option value="releve_notes">📊 Relevé de notes</option>
+              <option value="reclamation">⚠️ Réclamation</option>
+              <option value="autre">📝 Autre</option>
+            </select>
+          </div>
+          
+          {(filterStatut || filterType) && (
+            <button
+              onClick={() => { setFilterStatut(''); setFilterType(''); }}
+              className="text-sm text-red-500 hover:text-red-700"
+            >
+              ✕ Effacer
+            </button>
+          )}
         </div>
-      )}
+      </div>
 
-      {/* Modal de Traitement */}
-      <Modal 
-        isOpen={!!selectedDemande} 
-        onClose={() => { setSelectedDemande(null); setShowStatut(false); }}
-        title="Traitement du Dossier" 
-        size="lg"
-      >
-        {selectedDemande && (
-          <div className="space-y-6">
-            {/* Infos Étudiant Card */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3">
-                <div className="flex items-center gap-3 text-slate-400">
-                  <FiUser size={14} />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Demandeur</span>
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-slate-900 leading-none">
-                    {selectedDemande.etudiant?.prenom} {selectedDemande.etudiant?.nom}
-                  </p>
-                  <p className="text-xs text-slate-500 mt-2 flex items-center gap-1">
-                    <FiMail size={12} /> {selectedDemande.etudiant?.email}
-                  </p>
-                </div>
-              </div>
+      {/* Liste des demandes */}
+      <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="bg-slate-50 border-b">
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Étudiant</th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Type</th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Description</th>
+                <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Statut</th>
+                <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Date</th>
+                <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Actions</th>
+              </tr>
 
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3">
-                <div className="flex items-center gap-3 text-slate-400">
-                  <FiSettings size={14} />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Détails de l'acte</span>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <p className="text-xs font-bold text-slate-700">{labelType(selectedDemande.type)}</p>
-                  <Badge type="statut" value={selectedDemande.statut} />
-                </div>
-              </div>
+            </thead>
+            <tbody className="divide-y">
+              {filteredDemandes.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="text-center py-12 text-slate-400">
+                    Aucune demande trouvée
+                  </td>
+                </tr>
+              ) : (
+                filteredDemandes.map(demande => (
+                  <tr key={demande._id} className="hover:bg-slate-50 transition">
+                    <td className="py-3 px-4">
+                      <div>
+                        <p className="font-semibold text-slate-800 text-sm">
+                          {demande.etudiant?.prenom} {demande.etudiant?.nom}
+                        </p>
+                        <p className="text-xs text-slate-400">{demande.etudiant?.email}</p>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="text-sm text-slate-600">{getTypeLabel(demande.type)}</span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="text-sm text-slate-600 line-clamp-2 max-w-xs">
+                        {demande.description}
+                      </p>
+                      {demande.fichierJoint && (
+                        <a 
+                          href={`http://localhost:5000${demande.fichierJoint}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 mt-1"
+                        >
+                          📎 Pièce jointe
+                        </a>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      {getStatutBadge(demande.statut)}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <span className="text-xs text-slate-500">{formatDate(demande.createdAt)}</span>
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <button
+                        onClick={() => openTraiterModal(demande)}
+                        className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition"
+                      >
+                        {demande.statut === 'en_attente' ? '📝 Traiter' : '✏️ Modifier'}
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* MODAL TRAITEMENT */}
+      {showModal && selectedDemande && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-slate-800">
+                {selectedDemande.statut === 'en_attente' ? '📝 Traiter la demande' : '✏️ Modifier le statut'}
+              </h2>
+              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600">✕</button>
             </div>
 
-            {/* Description Body */}
-            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-              <div className="flex items-center gap-2 mb-3 text-blue-600">
-                <FiFileText size={16} />
-                <h4 className="text-xs font-black uppercase tracking-widest">Description du dossier</h4>
-              </div>
-              <p className="text-sm text-slate-700 leading-relaxed italic">
-                "{selectedDemande.description}"
+            <div className="mb-4 p-3 bg-slate-50 rounded-lg space-y-2">
+              <p>
+                <span className="font-semibold">Étudiant:</span> {selectedDemande.etudiant?.prenom} {selectedDemande.etudiant?.nom}
               </p>
-              <p className="text-[10px] text-slate-400 mt-4 font-bold">
-                DÉPOSÉ LE {formatDate(selectedDemande.createdAt).toUpperCase()}
+              <p>
+                <span className="font-semibold">Type:</span> {getTypeLabel(selectedDemande.type)}
               </p>
-            </div>
-
-            {/* Pièce Jointe */}
-            {selectedDemande.fichierJoint && (
-              <a 
-                href={`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${selectedDemande.fichierJoint}`} 
-                target="_blank" 
-                rel="noreferrer"
-                className="flex items-center justify-between p-4 bg-blue-50 rounded-xl border border-blue-100 text-blue-700 group hover:bg-blue-600 hover:text-white transition-all duration-300"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-white rounded-lg text-blue-600 group-hover:text-blue-600">
-                    <FiFileText size={18} />
-                  </div>
-                  <span className="text-sm font-bold">Consulter la pièce jointe</span>
-                </div>
-                <FiExternalLink size={18} />
-              </a>
-            )}
-
-            {/* Actions de Traitement */}
-            {!['traitee','refusee'].includes(selectedDemande.statut) && !showStatut && (
-              <div className="pt-4">
-                <Button 
-                  onClick={() => setShowStatut(true)}
-                  className="w-full py-4 shadow-xl shadow-blue-900/10"
+              <p>
+                <span className="font-semibold">Description:</span>
+              </p>
+              <p className="text-sm text-slate-600 bg-white p-2 rounded border">
+                {selectedDemande.description}
+              </p>
+              {selectedDemande.fichierJoint && (
+                <a 
+                  href={`http://localhost:5000${selectedDemande.fichierJoint}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-blue-500 hover:text-blue-700 flex items-center gap-1"
                 >
-                  Ouvrir le panneau de décision
-                </Button>
-              </div>
-            )}
+                  📎 Télécharger la pièce jointe
+                </a>
+              )}
+            </div>
 
-            {showStatut && (
-              <div className="border-t border-slate-100 pt-6 animate-in slide-in-from-top-4 duration-300">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="w-1.5 h-4 bg-blue-500 rounded-full" />
-                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">Décision Administrative</h3>
-                </div>
-                <StatutForm 
-                  onSubmit={handleStatut} 
-                  loading={submitting} 
-                  onCancel={() => setShowStatut(false)} 
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Statut</label>
+                <select
+                  value={form.statut}
+                  onChange={(e) => setForm({...form, statut: e.target.value})}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                >
+                  <option value="en_attente">⏳ En attente</option>
+                  <option value="en_cours">🔄 En cours</option>
+                  <option value="traitee">✅ Traitée</option>
+                  <option value="refusee">❌ Refusée</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Commentaire (optionnel)</label>
+                <textarea
+                  value={form.commentaireAgent}
+                  onChange={(e) => setForm({...form, commentaireAgent: e.target.value})}
+                  rows="4"
+                  placeholder="Ajoutez un commentaire pour l'étudiant..."
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none"
                 />
               </div>
-            )}
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="flex-1 px-4 py-2 border border-slate-200 text-slate-600 rounded-lg font-semibold hover:bg-slate-50 transition"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
+                >
+                  💾 Enregistrer
+                </button>
+              </div>
+            </form>
           </div>
-        )}
-      </Modal>
+        </div>
+      )}
     </div>
   );
 };
 
-export default DemandesAgentPage;
+export default GererDemandes;

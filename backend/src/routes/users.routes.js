@@ -5,7 +5,7 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 
 // ========== GET tous les utilisateurs ==========
-router.get("/", proteger, autoriser("admin"), async (req, res) => {
+router.get("/", proteger, autoriser("admin", "scolarite"), async (req, res) => {
   try {
     const { role, actif, search, page = 1, limit = 20 } = req.query;
     const filter = {};

@@ -1,442 +1,469 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  FiPlus, FiEdit2, FiTrash2, FiRefreshCw, FiSearch, 
-  FiUsers, FiCalendar, FiCheckCircle, FiXCircle,
-  FiUserPlus, FiAlertCircle, FiEye, FiClock
-} from 'react-icons/fi';
+import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
-import PageHeader from '../../components/layout/PageHeader';
-import Card from '../../components/ui/Card';
-import Button from '../../components/ui/Button';
-import Spinner from '../../components/ui/Spinner';
-import Modal from '../../components/ui/Modal';
-import Select from '../../components/ui/Select';
 
-const STATUTS = [
-  { value: 'active', label: 'Actif', color: 'green' },
-  { value: 'suspendue', label: 'Suspendu', color: 'orange' },
-  { value: 'terminee', label: 'Terminé', color: 'blue' },
-  { value: 'reinscrite', label: 'Réinscrit', color: 'purple' },
-];
-
-const ANNEES_UNIVERSITAIRES = [
-  { value: '2023-2024', label: '2023-2024' },
-  { value: '2024-2025', label: '2024-2025' },
-  { value: '2025-2026', label: '2025-2026' },
-];
-
-const GestionInscriptionsPage = () => {
-  const { user } = useAuth();
+const GererInscriptions = () => {
   const [inscriptions, setInscriptions] = useState([]);
-  const [groupes, setGroupes] = useState([]);
   const [etudiants, setEtudiants] = useState([]);
+  const [groupes, setGroupes] = useState([]);
+  const [niveaux, setNiveaux] = useState([]);
+  const [filieres, setFilieres] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [filtreGroupe, setFiltreGroupe] = useState('');
-  const [filtreAnnee, setFiltreAnnee] = useState('2024-2025');
-  const [filtreStatut, setFiltreStatut] = useState('');
-  
-  // Modal state
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState('create');
-  const [selectedInscription, setSelectedInscription] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [formData, setFormData] = useState({
+  const [showModal, setShowModal] = useState(false);
+  const [editingInscription, setEditingInscription] = useState(null);
+  const [filterNiveau, setFilterNiveau] = useState('');
+  const [filterGroupe, setFilterGroupe] = useState('');
+  const [form, setForm] = useState({
     etudiant: '',
     groupe: '',
-    anneeUniversitaire: '2024-2025',
+    anneeUniversitaire: new Date().getFullYear() + '-' + (new Date().getFullYear() + 1),
     statut: 'active'
   });
-  const [formErrors, setFormErrors] = useState({});
 
-  // Charger les données
-  const fetchData = useCallback(async () => {
+  useEffect(() => {
+    fetchInscriptions();
+    fetchEtudiants();
+    fetchGroupes();
+    fetchNiveaux();
+    fetchFilieres();
+  }, []);
+
+  const fetchInscriptions = async () => {
     setLoading(true);
     try {
-      const [inscriptionsRes, groupesRes, etudiantsRes] = await Promise.all([
-        api.get('/inscriptions', { params: { anneeUniversitaire: filtreAnnee, limit: 500 } }),
-        api.get('/groupes', { params: { actif: true, limit: 100 } }),
-        api.get('/users', { params: { role: 'etudiant', limit: 500 } })  // ← MODIFICATION ICI : /users au lieu de /admin/users
-      ]);
-      setInscriptions(inscriptionsRes.data.inscriptions || []);
-      setGroupes(groupesRes.data.groupes || []);
-      setEtudiants(etudiantsRes.data.users || []);
+      const res = await api.get('/inscriptions');
+      setInscriptions(res.data.inscriptions || []);
     } catch (error) {
-      console.error("Erreur chargement:", error);
-      toast.error("Erreur lors du chargement des données");
+      console.error('Erreur chargement inscriptions:', error);
+      toast.error('Impossible de charger les inscriptions');
     } finally {
       setLoading(false);
     }
-  }, [filtreAnnee]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData, filtreAnnee]);
-
-  // Filtrer les inscriptions
-  const inscriptionsFiltrees = inscriptions.filter(ins => {
-    const matchSearch = !search || 
-      ins.etudiant?.prenom?.toLowerCase().includes(search.toLowerCase()) ||
-      ins.etudiant?.nom?.toLowerCase().includes(search.toLowerCase()) ||
-      ins.etudiant?.email?.toLowerCase().includes(search.toLowerCase());
-    const matchGroupe = !filtreGroupe || ins.groupe?._id === filtreGroupe || ins.groupe === filtreGroupe;
-    const matchStatut = !filtreStatut || ins.statut === filtreStatut;
-    return matchSearch && matchGroupe && matchStatut;
-  });
-
-  // Ouvrir modal de création
-  const openCreateModal = () => {
-    setModalMode('create');
-    setSelectedInscription(null);
-    setFormData({
-      etudiant: '',
-      groupe: '',
-      anneeUniversitaire: filtreAnnee,
-      statut: 'active'
-    });
-    setFormErrors({});
-    setModalOpen(true);
   };
 
-  // Ouvrir modal d'édition
-  const openEditModal = (inscription) => {
-    setModalMode('edit');
-    setSelectedInscription(inscription);
-    setFormData({
-      etudiant: inscription.etudiant?._id || inscription.etudiant || '',
-      groupe: inscription.groupe?._id || inscription.groupe || '',
-      anneeUniversitaire: inscription.anneeUniversitaire || filtreAnnee,
-      statut: inscription.statut || 'active'
-    });
-    setFormErrors({});
-    setModalOpen(true);
-  };
-
-  // Valider le formulaire
-  const validateForm = () => {
-    const errors = {};
-    if (!formData.etudiant) errors.etudiant = "L'étudiant est requis";
-    if (!formData.groupe) errors.groupe = "Le groupe est requis";
-    if (!formData.anneeUniversitaire) errors.anneeUniversitaire = "L'année universitaire est requise";
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  // Sauvegarder inscription
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!validateForm()) return;
-    
-    setSubmitting(true);
+  const fetchEtudiants = async () => {
     try {
-      const data = {
-        etudiant: formData.etudiant,
-        groupe: formData.groupe,
-        anneeUniversitaire: formData.anneeUniversitaire,
-        statut: formData.statut
-      };
-      
-      if (modalMode === 'create') {
-        await api.post('/inscriptions', data);
-        toast.success("Inscription créée avec succès");
-      } else {
-        await api.patch(`/inscriptions/${selectedInscription._id}/statut`, { statut: formData.statut });
-        toast.success("Statut modifié avec succès");
-      }
-      setModalOpen(false);
-      fetchData();
+      const res = await api.get('/users?role=etudiant&limit=500');
+      setEtudiants(res.data.users || []);
     } catch (error) {
-      console.error("Erreur sauvegarde:", error);
-      toast.error(error?.response?.data?.message || "Erreur lors de la sauvegarde");
-    } finally {
-      setSubmitting(false);
+      console.error('Erreur chargement etudiants:', error);
     }
   };
 
-  // Supprimer inscription
-  const handleDelete = async (inscription) => {
-    if (!window.confirm(`Annuler l'inscription de ${inscription.etudiant?.prenom} ${inscription.etudiant?.nom} ?`)) return;
+  const fetchGroupes = async () => {
+    try {
+      const res = await api.get('/groupes');
+      setGroupes(res.data.groupes || []);
+    } catch (error) {
+      console.error('Erreur chargement groupes:', error);
+    }
+  };
+
+  const fetchNiveaux = async () => {
+    try {
+      const res = await api.get('/niveaux');
+      setNiveaux(res.data.niveaux || []);
+    } catch (error) {
+      console.error('Erreur chargement niveaux:', error);
+    }
+  };
+
+  const fetchFilieres = async () => {
+    try {
+      const res = await api.get('/filieres');
+      setFilieres(res.data.filieres || []);
+    } catch (error) {
+      console.error('Erreur chargement filieres:', error);
+    }
+  };
+
+  // Filtrer les groupes par niveau
+  const groupesFiltres = filterNiveau
+    ? groupes.filter(g => g.niveau?._id === filterNiveau || g.niveau === filterNiveau)
+    : groupes;
+
+  // Filtrer les inscriptions
+  let filteredInscriptions = inscriptions;
+  if (filterNiveau) {
+    const groupesDuNiveau = groupes.filter(g => g.niveau?._id === filterNiveau || g.niveau === filterNiveau);
+    const groupeIds = groupesDuNiveau.map(g => g._id);
+    filteredInscriptions = filteredInscriptions.filter(i => groupeIds.includes(i.groupe?._id || i.groupe));
+  }
+  if (filterGroupe) {
+    filteredInscriptions = filteredInscriptions.filter(i => (i.groupe?._id || i.groupe) === filterGroupe);
+  }
+
+  const openCreateModal = () => {
+    setEditingInscription(null);
+    setForm({
+      etudiant: '',
+      groupe: '',
+      anneeUniversitaire: new Date().getFullYear() + '-' + (new Date().getFullYear() + 1),
+      statut: 'active'
+    });
+    setShowModal(true);
+  };
+
+  const openEditModal = (inscription) => {
+    setEditingInscription(inscription);
+    setForm({
+      etudiant: inscription.etudiant?._id || inscription.etudiant || '',
+      groupe: inscription.groupe?._id || inscription.groupe || '',
+      anneeUniversitaire: inscription.anneeUniversitaire || '',
+      statut: inscription.statut || 'active'
+    });
+    setShowModal(true);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!form.etudiant || !form.groupe) {
+      toast.error("L'étudiant et le groupe sont obligatoires");
+      return;
+    }
+
+    try {
+      if (editingInscription) {
+        await api.patch(`/inscriptions/${editingInscription._id}/statut`, { statut: form.statut });
+        toast.success('Statut modifié avec succès');
+      } else {
+        await api.post('/inscriptions', {
+          etudiant: form.etudiant,
+          groupe: form.groupe,
+          anneeUniversitaire: form.anneeUniversitaire
+        });
+        toast.success('Inscription créée avec succès');
+      }
+      setShowModal(false);
+      fetchInscriptions();
+    } catch (error) {
+      console.error('Erreur sauvegarde:', error);
+      toast.error(error.response?.data?.message || 'Erreur lors de la sauvegarde');
+    }
+  };
+
+  const deleteInscription = async (inscription) => {
+    if (!window.confirm(`Supprimer cette inscription ?`)) return;
     
     try {
       await api.delete(`/inscriptions/${inscription._id}`);
-      toast.success("Inscription annulée avec succès");
-      fetchData();
+      toast.success('Inscription supprimée avec succès');
+      fetchInscriptions();
     } catch (error) {
-      console.error("Erreur suppression:", error);
-      toast.error(error?.response?.data?.message || "Erreur lors de la suppression");
+      console.error('Erreur suppression:', error);
+      toast.error(error.response?.data?.message || 'Impossible de supprimer cette inscription');
     }
   };
 
-  // Obtenir la couleur du statut
-  const getStatutColor = (statut) => {
-    switch (statut) {
-      case 'active': return 'bg-green-100 text-green-700';
-      case 'suspendue': return 'bg-orange-100 text-orange-700';
-      case 'terminee': return 'bg-blue-100 text-blue-700';
-      case 'reinscrite': return 'bg-purple-100 text-purple-700';
-      default: return 'bg-slate-100 text-slate-700';
-    }
+  const getStatutBadge = (statut) => {
+    const statuts = {
+      active: { text: '✅ Active', color: 'bg-green-100 text-green-700' },
+      suspendue: { text: '⏸️ Suspendue', color: 'bg-orange-100 text-orange-700' },
+      terminee: { text: '🏁 Terminée', color: 'bg-blue-100 text-blue-700' },
+      reinscrite: { text: '🔄 Réinscrite', color: 'bg-purple-100 text-purple-700' }
+    };
+    const s = statuts[statut] || { text: statut, color: 'bg-slate-100 text-slate-700' };
+    return <span className={`px-2 py-1 rounded-full text-xs font-semibold ${s.color}`}>{s.text}</span>;
   };
 
-  // Obtenir le libellé du statut
-  const getStatutLabel = (statut) => {
-    const s = STATUTS.find(s => s.value === statut);
-    return s ? s.label : statut;
+  const getGroupeInfo = (groupe) => {
+    if (!groupe) return 'Groupe inconnu';
+    const niveau = niveaux.find(n => n._id === (groupe.niveau?._id || groupe.niveau));
+    const filiere = filieres.find(f => f._id === niveau?.filiere);
+    return `${filiere?.code || '?'} - ${niveau?.nom || '?'} - ${groupe.nom}`;
   };
 
-  if (loading) return <Spinner text="Chargement des inscriptions..." />;
+  if (loading) {
+    return (
+      <div className="p-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-10 bg-slate-200 rounded w-1/4"></div>
+          <div className="h-64 bg-slate-100 rounded-xl"></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-8 max-w-[1400px] mx-auto space-y-6">
-      <PageHeader 
-        title="Gestion des Inscriptions"
-        subtitle="Gérer les inscriptions des étudiants par groupe et année universitaire"
-        action={
-          <Button variant="primary" icon={FiPlus} onClick={openCreateModal}>
-            Nouvelle inscription
-          </Button>
-        }
-      />
+    <div className="p-6 max-w-7xl mx-auto">
+      <div className="flex flex-wrap justify-between items-center mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">📝 Gérer les inscriptions</h1>
+          <p className="text-slate-500 text-sm mt-1">Inscrivez les étudiants dans les groupes</p>
+        </div>
+        <button
+          onClick={openCreateModal}
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition"
+        >
+          ➕ Nouvelle inscription
+        </button>
+      </div>
 
       {/* Filtres */}
-      <Card className="p-4">
-        <div className="flex flex-wrap gap-4 items-end">
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-              Rechercher un étudiant
-            </label>
-            <div className="relative">
-              <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Nom, prénom ou email..."
-                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-              />
+      <div className="bg-white rounded-xl border shadow-sm p-4 mb-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2">
+            <label className="text-sm font-semibold text-slate-600">Niveau :</label>
+            <select
+              value={filterNiveau}
+              onChange={(e) => {
+                setFilterNiveau(e.target.value);
+                setFilterGroupe('');
+              }}
+              className="px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+            >
+              <option value="">Tous les niveaux</option>
+              {niveaux.map(n => {
+                const filiere = filieres.find(f => f._id === n.filiere);
+                return (
+                  <option key={n._id} value={n._id}>
+                    {filiere?.code || '?'} - {n.nom}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+          
+          {filterNiveau && (
+            <div className="flex items-center gap-2">
+              <label className="text-sm font-semibold text-slate-600">Groupe :</label>
+              <select
+                value={filterGroupe}
+                onChange={(e) => setFilterGroupe(e.target.value)}
+                className="px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+              >
+                <option value="">Tous les groupes</option>
+                {groupesFiltres.map(g => (
+                  <option key={g._id} value={g._id}>{g.nom}</option>
+                ))}
+              </select>
             </div>
-          </div>
+          )}
           
-          <div className="w-64">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-              Groupe
-            </label>
-            <Select
-              value={filtreGroupe}
-              onChange={(e) => setFiltreGroupe(e.target.value)}
-              options={[
-                { value: '', label: 'Tous' },
-                ...groupes.map(g => ({ value: g._id, label: `${g.nom} (${g.niveau?.nom || 'N/A'})` }))
-              ]}
-              className="!bg-slate-50"
-            />
-          </div>
-          
-          <div className="w-48">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-              Statut
-            </label>
-            <Select
-              value={filtreStatut}
-              onChange={(e) => setFiltreStatut(e.target.value)}
-              options={[{ value: '', label: 'Tous' }, ...STATUTS]}
-              className="!bg-slate-50"
-            />
-          </div>
-          
-          <div className="w-48">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-              Année
-            </label>
-            <Select
-              value={filtreAnnee}
-              onChange={(e) => setFiltreAnnee(e.target.value)}
-              options={ANNEES_UNIVERSITAIRES}
-              className="!bg-slate-50"
-            />
-          </div>
-          
-          <Button 
-            variant="secondary" 
-            icon={FiRefreshCw} 
-            onClick={fetchData}
-            className="h-10"
-          >
-            Actualiser
-          </Button>
+          {(filterNiveau || filterGroupe) && (
+            <button
+              onClick={() => { setFilterNiveau(''); setFilterGroupe(''); }}
+              className="text-sm text-red-500 hover:text-red-700"
+            >
+              ✕ Effacer
+            </button>
+          )}
         </div>
-      </Card>
+      </div>
 
       {/* Liste des inscriptions */}
-     {/* Liste des inscriptions */}
-<Card>
-  <div className="overflow-x-auto">
-    <table className="w-full">
-      <thead>
-        <tr className="border-b border-slate-100 bg-slate-50">
-          <th className="text-left py-3 px-4 text-xs font-bold text-slate-400">Étudiant</th>
-          <th className="text-left py-3 px-4 text-xs font-bold text-slate-400">Groupe</th>
-          <th className="text-left py-3 px-4 text-xs font-bold text-slate-400">Niveau</th>
-          <th className="text-center py-3 px-4 text-xs font-bold text-slate-400">Année</th>
-          <th className="text-center py-3 px-4 text-xs font-bold text-slate-400">Statut</th>
-          <th className="text-center py-3 px-4 text-xs font-bold text-slate-400">Date</th>
-          <th className="text-center py-3 px-4 text-xs font-bold text-slate-400">Actions</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-slate-50">
-        {inscriptionsFiltrees.length === 0 ? (
-          <tr>
-            <td colSpan="7" className="text-center py-12 text-slate-400">
-              <FiUsers className="mx-auto mb-2" size={32} />
-              Aucune inscription trouvée
-            </td>
-          </tr>
-        ) : (
-          inscriptionsFiltrees.map((inscription) => (
-            <tr key={inscription._id} className="hover:bg-slate-50/50 transition-colors">
-              <td className="py-3 px-4">
-                <div>
-                  <p className="font-semibold text-slate-800">
-                    {inscription.etudiant?.prenom} {inscription.etudiant?.nom}
-                  </p>
-                  <p className="text-xs text-slate-400">{inscription.etudiant?.email}</p>
-                </div>
-              </td>
-              <td className="py-3 px-4 font-medium">{inscription.groupe?.nom || '—'}</td>
-              <td className="py-3 px-4 text-sm">{inscription.groupe?.niveau?.nom || '—'}</td>
-              <td className="py-3 px-4 text-center">{inscription.anneeUniversitaire}</td>
-              <td className="py-3 px-4 text-center">
-                <span className={`px-2 py-1 rounded-full text-xs font-bold ${getStatutColor(inscription.statut)}`}>
-                  {getStatutLabel(inscription.statut)}
-                </span>
-              </td>
-              <td className="py-3 px-4 text-center text-sm">
-                {new Date(inscription.createdAt).toLocaleDateString('fr-FR')}
-              </td>
-              <td className="py-3 px-4 text-center">
-                <div className="flex items-center justify-center gap-2">
-                  <button
-                    onClick={() => openEditModal(inscription)}
-                    className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                    title="Modifier le statut"
-                  >
-                    <FiEdit2 size={16} />
-                  </button>
-                  {inscription.statut === 'active' && (
-                    <button
-                      onClick={() => handleDelete(inscription)}
-                      className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Annuler l'inscription"
-                    >
-                      <FiTrash2 size={16} />
-                    </button>
-                  )}
-                </div>
-              </td>
-            </tr>
-          ))
-        )}
-      </tbody>
-    </table>
-  </div>
-  
-  {/* Résumé */}
-  {inscriptionsFiltrees.length > 0 && (
-    <div className="mt-4 pt-4 border-t border-slate-100 flex justify-between text-xs text-slate-500">
-      <span>Total: {inscriptionsFiltrees.length} inscriptions</span>
-      <span>Affichage de {inscriptionsFiltrees.length} sur {inscriptions.length}</span>
-    </div>
-  )}
-</Card>
-      {/* Modal de création/édition */}
-      <Modal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={modalMode === 'create' ? "Nouvelle inscription" : "Modifier le statut"}
-        size="md"
-      >
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {modalMode === 'create' && (
-            <>
-              <Select
-                label="Étudiant"
-                required
-                value={formData.etudiant}
-                onChange={(e) => setFormData({ ...formData, etudiant: e.target.value })}
-                options={[
-                  { value: '', label: 'Sélectionner un étudiant' },
-                  ...etudiants.map(e => ({ 
-                    value: e._id, 
-                    label: `${e.prenom} ${e.nom} (${e.email})` 
-                  }))
-                ]}
-                error={formErrors.etudiant}
-              />
-              
-              <Select
-                label="Groupe"
-                required
-                value={formData.groupe}
-                onChange={(e) => setFormData({ ...formData, groupe: e.target.value })}
-                options={[
-                  { value: '', label: 'Sélectionner un groupe' },
-                  ...groupes.map(g => ({ 
-                    value: g._id, 
-                    label: `${g.nom} (${g.niveau?.nom || 'N/A'}) - ${g.effectifActuel}/${g.capaciteMax} places` 
-                  }))
-                ]}
-                error={formErrors.groupe}
-              />
-              
-              <Select
-                label="Année universitaire"
-                required
-                value={formData.anneeUniversitaire}
-                onChange={(e) => setFormData({ ...formData, anneeUniversitaire: e.target.value })}
-                options={ANNEES_UNIVERSITAIRES}
-                error={formErrors.anneeUniversitaire}
-              />
-            </>
-          )}
+      <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="bg-slate-50 border-b">
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Étudiant</th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Groupe</th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Niveau</th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Année</th>
+                <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Statut</th>
+                <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Date</th>
+                <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Actions</th>
+              </tr>
 
-          {modalMode === 'edit' && (
-            <>
-              <div className="p-3 bg-slate-50 rounded-lg">
-                <p className="text-xs font-semibold text-slate-700">Étudiant</p>
-                <p className="text-sm">{selectedInscription?.etudiant?.prenom} {selectedInscription?.etudiant?.nom}</p>
-                <p className="text-xs text-slate-500">{selectedInscription?.etudiant?.email}</p>
+            </thead>
+            <tbody className="divide-y">
+              {filteredInscriptions.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="text-center py-12 text-slate-400">
+                    Aucune inscription trouvée
+                  </td>
+                </tr>
+              ) : (
+                filteredInscriptions.map(inscription => (
+                  <tr key={inscription._id} className="hover:bg-slate-50 transition">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-xs">
+                          {inscription.etudiant?.prenom?.[0]}{inscription.etudiant?.nom?.[0]}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-slate-800 text-sm">
+                            {inscription.etudiant?.prenom} {inscription.etudiant?.nom}
+                          </p>
+                          <p className="text-xs text-slate-400">{inscription.etudiant?.email}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="text-sm font-medium text-slate-700">{inscription.groupe?.nom}</span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="text-sm text-slate-600">
+                        {inscription.groupe?.niveau?.nom || '?'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="text-sm text-slate-600">{inscription.anneeUniversitaire}</span>
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      {getStatutBadge(inscription.statut)}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <span className="text-xs text-slate-500">
+                        {new Date(inscription.createdAt).toLocaleDateString('fr-FR')}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex justify-center gap-2">
+                        <button
+                          onClick={() => openEditModal(inscription)}
+                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                          title="Modifier le statut"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          onClick={() => deleteInscription(inscription)}
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
+                          title="Supprimer"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* MODAL CRÉATION */}
+      {showModal && !editingInscription && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-slate-800">➕ Nouvelle inscription</h2>
+              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600">✕</button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Étudiant *</label>
+                <select
+                  value={form.etudiant}
+                  onChange={(e) => setForm({...form, etudiant: e.target.value})}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  required
+                >
+                  <option value="">Sélectionner un étudiant</option>
+                  {etudiants.map(e => (
+                    <option key={e._id} value={e._id}>{e.prenom} {e.nom} - {e.email}</option>
+                  ))}
+                </select>
               </div>
-              
-              <div className="p-3 bg-slate-50 rounded-lg">
-                <p className="text-xs font-semibold text-slate-700">Groupe</p>
-                <p className="text-sm">{selectedInscription?.groupe?.nom}</p>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Groupe *</label>
+                <select
+                  value={form.groupe}
+                  onChange={(e) => setForm({...form, groupe: e.target.value})}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  required
+                >
+                  <option value="">Sélectionner un groupe</option>
+                  {groupes.map(g => (
+                    <option key={g._id} value={g._id}>
+                      {getGroupeInfo(g)}
+                    </option>
+                  ))}
+                </select>
               </div>
-              
-              <Select
-                label="Statut"
-                required
-                value={formData.statut}
-                onChange={(e) => setFormData({ ...formData, statut: e.target.value })}
-                options={STATUTS}
-                error={formErrors.statut}
-              />
-            </>
-          )}
-          
-          <div className="flex gap-3 pt-4">
-            <Button type="button" variant="secondary" onClick={() => setModalOpen(false)} className="flex-1">
-              Annuler
-            </Button>
-            <Button type="submit" loading={submitting} className="flex-1">
-              {modalMode === 'create' ? 'Inscrire' : 'Enregistrer'}
-            </Button>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Année universitaire</label>
+                <input
+                  type="text"
+                  value={form.anneeUniversitaire}
+                  onChange={(e) => setForm({...form, anneeUniversitaire: e.target.value})}
+                  placeholder="2024-2025"
+                  pattern="\d{4}-\d{4}"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="flex-1 px-4 py-2 border border-slate-200 text-slate-600 rounded-lg font-semibold hover:bg-slate-50 transition"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
+                >
+                  ➕ Inscrire
+                </button>
+              </div>
+            </form>
           </div>
-        </form>
-      </Modal>
+        </div>
+      )}
+
+      {/* MODAL MODIFICATION STATUT */}
+      {showModal && editingInscription && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-slate-800">✏️ Modifier le statut</h2>
+              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600">✕</button>
+            </div>
+
+            <div className="mb-4 p-3 bg-slate-50 rounded-lg">
+              <p className="text-sm text-slate-600">
+                <span className="font-semibold">Étudiant:</span> {editingInscription.etudiant?.prenom} {editingInscription.etudiant?.nom}
+              </p>
+              <p className="text-sm text-slate-600 mt-1">
+                <span className="font-semibold">Groupe:</span> {editingInscription.groupe?.nom}
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Statut</label>
+                <select
+                  value={form.statut}
+                  onChange={(e) => setForm({...form, statut: e.target.value})}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                >
+                  <option value="active">✅ Active</option>
+                  <option value="suspendue">⏸️ Suspendue</option>
+                  <option value="terminee">🏁 Terminée</option>
+                  <option value="reinscrite">🔄 Réinscrite</option>
+                </select>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="flex-1 px-4 py-2 border border-slate-200 text-slate-600 rounded-lg font-semibold hover:bg-slate-50 transition"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
+                >
+                  💾 Enregistrer
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
-export default GestionInscriptionsPage;
+export default GererInscriptions;

@@ -1,368 +1,317 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  FiPlus, FiEdit2, FiTrash2, FiRefreshCw, FiSearch, 
-  FiBookOpen, FiX, FiCheck, FiAlertCircle, FiFilter,
-  FiClock, FiCpu, FiGrid
-} from 'react-icons/fi';
+import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
-import PageHeader from '../../components/layout/PageHeader';
-import Card from '../../components/ui/Card';
-import Button from '../../components/ui/Button';
-import Spinner from '../../components/ui/Spinner';
-import Modal from '../../components/ui/Modal';
-import Input from '../../components/ui/Input';
-import Select from '../../components/ui/Select';
-import Textarea from '../../components/ui/Textarea';
 
-const REGIMES = [
-  { value: 'RM', label: 'RM - Régime Mixte (DS + Examen)', description: '(3×DS + 7×Examen)/10' },
-  { value: 'CC', label: 'CC - Contrôle Continu', description: 'Moyenne pondérée des DS/TP' },
-  { value: 'SOUT', label: 'SOUT - Soutenance', description: 'Note de soutenance uniquement' },
-];
-
-const TYPES_ECUE = [
-  { value: 'UE', label: 'Unité d\'Enseignement' },
-  { value: 'ECUE', label: 'Élément Constitutif d\'UE' },
-];
-
-const GestionECUEPage = () => {
-  const { token } = useAuth();
+const GererECUE = () => {
   const [ecues, setEcues] = useState([]);
   const [ues, setUes] = useState([]);
-  const [groupes, setGroupes] = useState([]);
+  const [niveaux, setNiveaux] = useState([]);
+  const [filieres, setFilieres] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [filtreUE, setFiltreUE] = useState('');
-  const [filtreRegime, setFiltreRegime] = useState('');
-  
-  // Modal state
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState('create');
-  const [selectedECUE, setSelectedECUE] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [formData, setFormData] = useState({
+  const [showModal, setShowModal] = useState(false);
+  const [editingECUE, setEditingECUE] = useState(null);
+  const [filterUE, setFilterUE] = useState('');
+  const [filterNiveau, setFilterNiveau] = useState('');
+  const [form, setForm] = useState({
     codeECUE: '',
     nom: '',
     ue: '',
-    coefficient: '',
-    regime: 'RM',
+    coefficient: 2,
+    regime: 'CC',
     formuleCalcul: '',
-    cmHeures: '',
-    tdHeures: '',
-    tpHeures: '',
-    type: 'ECUE'
+    cmHeures: 0,
+    tdHeures: 0,
+    tpHeures: 0,
+    actif: true
   });
-  const [formErrors, setFormErrors] = useState({});
 
-  // Charger les données
-  const fetchData = useCallback(async () => {
+  useEffect(() => {
+    fetchECUEs();
+    fetchUEs();
+    fetchNiveaux();
+    fetchFilieres();
+  }, []);
+
+  const fetchECUEs = async () => {
     setLoading(true);
     try {
-      const [ecuesRes, uesRes, groupesRes] = await Promise.all([
-        api.get('/ecues', { params: { limit: 200 } }),
-        api.get('/ues', { params: { actif: true, limit: 100 } }),
-        api.get('/groupes', { params: { actif: true, limit: 50 } })
-      ]);
-      setEcues(ecuesRes.data.ecues || []);
-      setUes(uesRes.data.ues || []);
-      setGroupes(groupesRes.data.groupes || []);
+      const res = await api.get('/ecues');
+      setEcues(res.data.ecues || []);
     } catch (error) {
-      console.error("Erreur chargement:", error);
-      toast.error("Erreur lors du chargement des données");
+      console.error('Erreur chargement ECUE:', error);
+      toast.error('Impossible de charger les ECUE');
     } finally {
       setLoading(false);
     }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  // Filtrer les ECUE
-  const ecuesFiltrees = ecues.filter(ecue => {
-    const matchSearch = ecue.codeECUE?.toLowerCase().includes(search.toLowerCase()) ||
-                        ecue.nom?.toLowerCase().includes(search.toLowerCase());
-    const matchUE = !filtreUE || ecue.ue?._id === filtreUE || ecue.ue === filtreUE;
-    const matchRegime = !filtreRegime || ecue.regime === filtreRegime;
-    return matchSearch && matchUE && matchRegime;
-  });
-
-  // Ouvrir modal de création
-  const openCreateModal = () => {
-    setModalMode('create');
-    setSelectedECUE(null);
-    setFormData({
-      codeECUE: '',
-      nom: '',
-      ue: '',
-      coefficient: '',
-      regime: 'RM',
-      formuleCalcul: '',
-      cmHeures: '',
-      tdHeures: '',
-      tpHeures: '',
-      type: 'ECUE'
-    });
-    setFormErrors({});
-    setModalOpen(true);
   };
 
-  // Ouvrir modal d'édition
+  const fetchUEs = async () => {
+    try {
+      const res = await api.get('/ues');
+      setUes(res.data.ues || []);
+    } catch (error) {
+      console.error('Erreur chargement UE:', error);
+    }
+  };
+
+  const fetchNiveaux = async () => {
+    try {
+      const res = await api.get('/niveaux');
+      setNiveaux(res.data.niveaux || []);
+    } catch (error) {
+      console.error('Erreur chargement niveaux:', error);
+    }
+  };
+
+  const fetchFilieres = async () => {
+    try {
+      const res = await api.get('/filieres');
+      setFilieres(res.data.filieres || []);
+    } catch (error) {
+      console.error('Erreur chargement filieres:', error);
+    }
+  };
+
+  // Filtrer les ECUE
+  let filteredEcues = ecues;
+  if (filterUE) {
+    filteredEcues = filteredEcues.filter(ecue => ecue.ue?._id === filterUE || ecue.ue === filterUE);
+  }
+  if (filterNiveau) {
+    const uesDuNiveau = ues.filter(ue => ue.niveau?._id === filterNiveau || ue.niveau === filterNiveau);
+    const ueIds = uesDuNiveau.map(ue => ue._id);
+    filteredEcues = filteredEcues.filter(ecue => ueIds.includes(ecue.ue?._id || ecue.ue));
+  }
+
+  const openCreateModal = () => {
+    setEditingECUE(null);
+    setForm({
+      codeECUE: '',
+      nom: '',
+      ue: ues[0]?._id || '',
+      coefficient: 2,
+      regime: 'CC',
+      formuleCalcul: '',
+      cmHeures: 0,
+      tdHeures: 0,
+      tpHeures: 0,
+      actif: true
+    });
+    setShowModal(true);
+  };
+
   const openEditModal = (ecue) => {
-    setModalMode('edit');
-    setSelectedECUE(ecue);
-    setFormData({
+    setEditingECUE(ecue);
+    setForm({
       codeECUE: ecue.codeECUE || '',
       nom: ecue.nom || '',
       ue: ecue.ue?._id || ecue.ue || '',
-      coefficient: ecue.coefficient?.toString() || '',
-      regime: ecue.regime || 'RM',
+      coefficient: ecue.coefficient || 2,
+      regime: ecue.regime || 'CC',
       formuleCalcul: ecue.formuleCalcul || '',
-      cmHeures: ecue.cmHeures?.toString() || '',
-      tdHeures: ecue.tdHeures?.toString() || '',
-      tpHeures: ecue.tpHeures?.toString() || '',
-      type: ecue.type || 'ECUE'
+      cmHeures: ecue.cmHeures || 0,
+      tdHeures: ecue.tdHeures || 0,
+      tpHeures: ecue.tpHeures || 0,
+      actif: ecue.actif !== false
     });
-    setFormErrors({});
-    setModalOpen(true);
+    setShowModal(true);
   };
 
-  // Valider le formulaire
-  const validateForm = () => {
-    const errors = {};
-    if (!formData.codeECUE.trim()) errors.codeECUE = "Le code ECUE est requis";
-    if (!formData.nom.trim()) errors.nom = "Le nom est requis";
-    if (!formData.ue) errors.ue = "L'UE parente est requise";
-    if (!formData.coefficient) errors.coefficient = "Le coefficient est requis";
-    if (parseFloat(formData.coefficient) < 0.5) 
-      errors.coefficient = "Le coefficient doit être au moins 0.5";
-    if (!formData.regime) errors.regime = "Le régime est requis";
-    
-    // Validation des heures (optionnelles mais doivent être des nombres valides)
-    if (formData.cmHeures && isNaN(parseFloat(formData.cmHeures))) 
-      errors.cmHeures = "Valeur invalide";
-    if (formData.tdHeures && isNaN(parseFloat(formData.tdHeures))) 
-      errors.tdHeures = "Valeur invalide";
-    if (formData.tpHeures && isNaN(parseFloat(formData.tpHeures))) 
-      errors.tpHeures = "Valeur invalide";
-    
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  // Générer la formule de calcul automatiquement selon le régime
-  const genererFormule = (regime) => {
-    switch (regime) {
-      case 'RM':
-        return '(3×DS + 7×Examen)/10';
-      case 'CC':
-        return 'Moyenne pondérée des évaluations';
-      case 'SOUT':
-        return 'Note de soutenance';
-      default:
-        return '';
-    }
-  };
-
-  // Sauvegarder ECUE
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateForm()) return;
     
-    setSubmitting(true);
+    if (!form.codeECUE || !form.nom || !form.ue) {
+      toast.error('Le code, le nom et l\'UE sont obligatoires');
+      return;
+    }
+
     try {
-      const data = {
-        codeECUE: formData.codeECUE.toUpperCase(),
-        nom: formData.nom,
-        ue: formData.ue,
-        coefficient: parseFloat(formData.coefficient),
-        regime: formData.regime,
-        formuleCalcul: formData.formuleCalcul || genererFormule(formData.regime),
-        cmHeures: formData.cmHeures ? parseFloat(formData.cmHeures) : 0,
-        tdHeures: formData.tdHeures ? parseFloat(formData.tdHeures) : 0,
-        tpHeures: formData.tpHeures ? parseFloat(formData.tpHeures) : 0,
-        type: formData.type
-      };
-      
-      if (modalMode === 'create') {
-        await api.post('/ecues', data);
-        toast.success("ECUE créé avec succès");
+      if (editingECUE) {
+        await api.put(`/ecues/${editingECUE._id}`, form);
+        toast.success('ECUE modifié avec succès');
       } else {
-        await api.put(`/ecues/${selectedECUE._id}`, data);
-        toast.success("ECUE modifié avec succès");
+        await api.post('/ecues', form);
+        toast.success('ECUE créé avec succès');
       }
-      setModalOpen(false);
-      fetchData();
+      setShowModal(false);
+      fetchECUEs();
     } catch (error) {
-      console.error("Erreur sauvegarde:", error);
-      toast.error(error?.response?.data?.message || "Erreur lors de la sauvegarde");
-    } finally {
-      setSubmitting(false);
+      console.error('Erreur sauvegarde:', error);
+      toast.error(error.response?.data?.message || 'Erreur lors de la sauvegarde');
     }
   };
 
-  // Supprimer ECUE
-  const handleDelete = async (ecue) => {
-    if (!window.confirm(`Supprimer l'ECUE "${ecue.codeECUE} - ${ecue.nom}" ?\nCette action supprimera aussi les évaluations et notes associées.`)) return;
+  const deleteECUE = async (ecue) => {
+    if (!window.confirm(`Supprimer l'ECUE "${ecue.codeECUE} - ${ecue.nom}" ?`)) return;
     
     try {
       await api.delete(`/ecues/${ecue._id}`);
-      toast.success("ECUE supprimé avec succès");
-      fetchData();
+      toast.success('ECUE supprimé avec succès');
+      fetchECUEs();
     } catch (error) {
-      console.error("Erreur suppression:", error);
-      toast.error(error?.response?.data?.message || "Erreur lors de la suppression");
+      console.error('Erreur suppression:', error);
+      toast.error(error.response?.data?.message || 'Impossible de supprimer cet ECUE');
     }
   };
 
-  // Obtenir le nom de l'UE parente
-  const getUENom = (ue) => {
-    if (!ue) return '—';
-    if (typeof ue === 'object') return `${ue.codeUE} - ${ue.nom}`;
-    const ueObj = ues.find(u => u._id === ue);
-    return ueObj ? `${ueObj.codeUE} - ${ueObj.nom}` : ue;
+  const getUeInfo = (ue) => {
+    if (!ue) return 'UE inconnue';
+    const niveau = niveaux.find(n => n._id === (ue.niveau?._id || ue.niveau));
+    const filiere = filieres.find(f => f._id === niveau?.filiere);
+    return `${filiere?.code || '?'} - ${niveau?.nom || '?'} - ${ue.codeUE}`;
   };
 
-  // Obtenir la classe CSS pour le badge de régime
-  const getRegimeBadgeClass = (regime) => {
-    switch (regime) {
-      case 'RM': return 'bg-purple-100 text-purple-700';
-      case 'CC': return 'bg-blue-100 text-blue-700';
-      case 'SOUT': return 'bg-green-100 text-green-700';
-      default: return 'bg-slate-100 text-slate-700';
-    }
+  const getRegimeBadge = (regime) => {
+    const regimes = {
+      RM: { text: 'RM - Régime Mixte', color: 'bg-blue-100 text-blue-700' },
+      CC: { text: 'CC - Contrôle Continu', color: 'bg-green-100 text-green-700' },
+      SOUT: { text: 'SOUT - Soutenance', color: 'bg-purple-100 text-purple-700' }
+    };
+    const r = regimes[regime] || { text: regime, color: 'bg-slate-100 text-slate-700' };
+    return <span className={`px-2 py-1 rounded-full text-xs font-semibold ${r.color}`}>{r.text}</span>;
   };
 
-  if (loading) return <Spinner text="Chargement des ECUE..." />;
+  if (loading) {
+    return (
+      <div className="p-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-10 bg-slate-200 rounded w-1/4"></div>
+          <div className="h-64 bg-slate-100 rounded-xl"></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-8 max-w-[1400px] mx-auto space-y-6">
-      <PageHeader 
-        title="Gestion des Éléments Constitutifs (ECUE)"
-        subtitle="Créer, modifier et supprimer les matières (ECUE) associées aux UE"
-        action={
-          <Button variant="primary" icon={FiPlus} onClick={openCreateModal}>
-            Nouvel ECUE
-          </Button>
-        }
-      />
+    <div className="p-6 max-w-7xl mx-auto">
+      <div className="flex flex-wrap justify-between items-center mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">📘 Gérer les ECUE</h1>
+          <p className="text-slate-500 text-sm mt-1">Modules d'enseignement - Éléments Constitutifs d'UE</p>
+        </div>
+        <button
+          onClick={openCreateModal}
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition"
+        >
+          ➕ Nouveau ECUE
+        </button>
+      </div>
 
       {/* Filtres */}
-      <Card className="p-4">
-        <div className="flex flex-wrap gap-4 items-end">
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-              Rechercher
-            </label>
-            <div className="relative">
-              <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Code ou nom..."
-                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-              />
+      <div className="bg-white rounded-xl border shadow-sm p-4 mb-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2">
+            <label className="text-sm font-semibold text-slate-600">Niveau :</label>
+            <select
+              value={filterNiveau}
+              onChange={(e) => {
+                setFilterNiveau(e.target.value);
+                setFilterUE('');
+              }}
+              className="px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+            >
+              <option value="">Tous les niveaux</option>
+              {niveaux.map(n => {
+                const filiere = filieres.find(f => f._id === n.filiere);
+                return (
+                  <option key={n._id} value={n._id}>
+                    {filiere?.code || '?'} - {n.nom}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+          
+          {filterNiveau && (
+            <div className="flex items-center gap-2">
+              <label className="text-sm font-semibold text-slate-600">UE :</label>
+              <select
+                value={filterUE}
+                onChange={(e) => setFilterUE(e.target.value)}
+                className="px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+              >
+                <option value="">Toutes les UE</option>
+                {ues.filter(ue => ue.niveau?._id === filterNiveau || ue.niveau === filterNiveau).map(ue => (
+                  <option key={ue._id} value={ue._id}>{ue.codeUE} - {ue.nom}</option>
+                ))}
+              </select>
             </div>
-          </div>
+          )}
           
-          <div className="w-64">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-              UE parente
-            </label>
-            <Select
-              value={filtreUE}
-              onChange={(e) => setFiltreUE(e.target.value)}
-              options={[
-                { value: '', label: 'Toutes' },
-                ...ues.map(u => ({ value: u._id, label: `${u.codeUE} - ${u.nom}` }))
-              ]}
-              className="!bg-slate-50"
-            />
-          </div>
-          
-          <div className="w-48">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-              Régime
-            </label>
-            <Select
-              value={filtreRegime}
-              onChange={(e) => setFiltreRegime(e.target.value)}
-              options={[{ value: '', label: 'Tous' }, ...REGIMES]}
-              className="!bg-slate-50"
-            />
-          </div>
-          
-          <Button 
-            variant="secondary" 
-            icon={FiRefreshCw} 
-            onClick={fetchData}
-            className="h-10"
-          >
-            Actualiser
-          </Button>
+          {(filterNiveau || filterUE) && (
+            <button
+              onClick={() => { setFilterNiveau(''); setFilterUE(''); }}
+              className="text-sm text-red-500 hover:text-red-700"
+            >
+              ✕ Effacer
+            </button>
+          )}
         </div>
-      </Card>
+      </div>
 
       {/* Liste des ECUE */}
-      <Card>
+      <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50">
-                <th className="text-left py-3 px-4 text-xs font-bold text-slate-400">Code ECUE</th>
-                <th className="text-left py-3 px-4 text-xs font-bold text-slate-400">Nom</th>
-                <th className="text-left py-3 px-4 text-xs font-bold text-slate-400">UE parente</th>
-                <th className="text-center py-3 px-4 text-xs font-bold text-slate-400">Coeff</th>
-                <th className="text-center py-3 px-4 text-xs font-bold text-slate-400">Régime</th>
-                <th className="text-center py-3 px-4 text-xs font-bold text-slate-400">CM/TD/TP</th>
-                <th className="text-center py-3 px-4 text-xs font-bold text-slate-400">Actions</th>
+              <tr className="bg-slate-50 border-b">
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Code</th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">ECUE</th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">UE</th>
+                <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Régime</th>
+                <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Heures</th>
+                <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Coeff</th>
+                <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50">
-              {ecuesFiltrees.length === 0 ? (
+            <tbody className="divide-y">
+              {filteredEcues.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="text-center py-12 text-slate-400">
-                    <FiBookOpen className="mx-auto mb-2" size={32} />
                     Aucun ECUE trouvé
                   </td>
                 </tr>
               ) : (
-                ecuesFiltrees.map((ecue) => (
-                  <tr key={ecue._id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="py-3 px-4 font-mono text-sm font-bold text-blue-600">
-                      {ecue.codeECUE}
+                filteredEcues.map(ecue => (
+                  <tr key={ecue._id} className="hover:bg-slate-50 transition">
+                    <td className="py-3 px-4">
+                      <span className="font-mono text-sm font-bold text-blue-600">{ecue.codeECUE}</span>
                     </td>
-                    <td className="py-3 px-4 font-medium">{ecue.nom}</td>
-                    <td className="py-3 px-4 text-sm text-slate-600">
-                      {getUENom(ecue.ue)}
+                    <td className="py-3 px-4">
+                      <span className="font-semibold text-slate-800">{ecue.nom}</span>
                     </td>
-                    <td className="py-3 px-4 text-center font-semibold">{ecue.coefficient}</td>
+                    <td className="py-3 px-4">
+                      <span className="text-sm text-slate-600">{getUeInfo(ecue.ue)}</span>
+                    </td>
                     <td className="py-3 px-4 text-center">
-                      <span className={`px-2 py-1 rounded-full text-xs font-bold ${getRegimeBadgeClass(ecue.regime)}`}>
-                        {ecue.regime}
+                      {getRegimeBadge(ecue.regime)}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <span className="text-xs text-slate-500">
+                        {ecue.cmHeures > 0 && `CM:${ecue.cmHeures}h `}
+                        {ecue.tdHeures > 0 && `TD:${ecue.tdHeures}h `}
+                        {ecue.tpHeures > 0 && `TP:${ecue.tpHeures}h`}
+                        {ecue.cmHeures === 0 && ecue.tdHeures === 0 && ecue.tpHeures === 0 && '-'}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-center text-xs text-slate-500">
-                      {ecue.cmHeures || 0}h / {ecue.tdHeures || 0}h / {ecue.tpHeures || 0}h
-                    </td>
                     <td className="py-3 px-4 text-center">
-                      <div className="flex items-center justify-center gap-2">
+                      <span className="text-sm font-semibold text-orange-600">{ecue.coefficient}</span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex justify-center gap-2">
                         <button
                           onClick={() => openEditModal(ecue)}
-                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
                           title="Modifier"
                         >
-                          <FiEdit2 size={16} />
+                          ✏️
                         </button>
                         <button
-                          onClick={() => handleDelete(ecue)}
-                          className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          onClick={() => deleteECUE(ecue)}
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
                           title="Supprimer"
                         >
-                          <FiTrash2 size={16} />
+                          🗑️
                         </button>
                       </div>
                     </td>
@@ -372,146 +321,166 @@ const GestionECUEPage = () => {
             </tbody>
           </table>
         </div>
-        
-        {/* Résumé */}
-        {ecuesFiltrees.length > 0 && (
-          <div className="mt-4 pt-4 border-t border-slate-100 flex justify-between text-xs text-slate-500">
-            <span>Total: {ecuesFiltrees.length} ECUE</span>
-            <span>Affichage de {ecuesFiltrees.length} sur {ecues.length} ECUE</span>
-          </div>
-        )}
-      </Card>
+      </div>
 
-      {/* Modal de création/édition */}
-      <Modal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={modalMode === 'create' ? "Créer un ECUE" : "Modifier l'ECUE"}
-        size="lg"
-      >
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="grid grid-cols-2 gap-4">
-            <Input
-              label="Code ECUE"
-              required
-              placeholder="Ex: CP1-ANAL1"
-              value={formData.codeECUE}
-              onChange={(e) => setFormData({ ...formData, codeECUE: e.target.value.toUpperCase() })}
-              error={formErrors.codeECUE}
-            />
-            
-            <Input
-              label="Nom de l'ECUE"
-              required
-              placeholder="Ex: Analyse 1"
-              value={formData.nom}
-              onChange={(e) => setFormData({ ...formData, nom: e.target.value })}
-              error={formErrors.nom}
-            />
+      {/* MODAL CRÉATION/MODIFICATION */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-slate-800">
+                {editingECUE ? '✏️ Modifier ECUE' : '➕ Nouveau ECUE'}
+              </h2>
+              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600">✕</button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">
+                  Code ECUE * <span className="text-xs text-slate-400 font-normal">(ex: ALGO301, PROG302)</span>
+                </label>
+                <input
+                  type="text"
+                  value={form.codeECUE}
+                  onChange={(e) => setForm({...form, codeECUE: e.target.value.toUpperCase()})}
+                  placeholder="ALGO301"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none uppercase"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Nom *</label>
+                <input
+                  type="text"
+                  value={form.nom}
+                  onChange={(e) => setForm({...form, nom: e.target.value})}
+                  placeholder="Algorithmique Avancée"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">UE parente *</label>
+                <select
+                  value={form.ue}
+                  onChange={(e) => setForm({...form, ue: e.target.value})}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  required
+                >
+                  <option value="">Sélectionner une UE</option>
+                  {ues.map(ue => (
+                    <option key={ue._id} value={ue._id}>
+                      {ue.codeUE} - {ue.nom}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Régime</label>
+                  <select
+                    value={form.regime}
+                    onChange={(e) => setForm({...form, regime: e.target.value})}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  >
+                    <option value="CC">CC - Contrôle Continu</option>
+                    <option value="RM">RM - Régime Mixte</option>
+                    <option value="SOUT">SOUT - Soutenance</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Coefficient</label>
+                  <input
+                    type="number"
+                    value={form.coefficient}
+                    onChange={(e) => setForm({...form, coefficient: parseFloat(e.target.value)})}
+                    step="0.5"
+                    min="0.5"
+                    max="5"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">CM (heures)</label>
+                  <input
+                    type="number"
+                    value={form.cmHeures}
+                    onChange={(e) => setForm({...form, cmHeures: parseInt(e.target.value) || 0})}
+                    min="0"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">TD (heures)</label>
+                  <input
+                    type="number"
+                    value={form.tdHeures}
+                    onChange={(e) => setForm({...form, tdHeures: parseInt(e.target.value) || 0})}
+                    min="0"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">TP (heures)</label>
+                  <input
+                    type="number"
+                    value={form.tpHeures}
+                    onChange={(e) => setForm({...form, tpHeures: parseInt(e.target.value) || 0})}
+                    min="0"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Formule de calcul</label>
+                <input
+                  type="text"
+                  value={form.formuleCalcul}
+                  onChange={(e) => setForm({...form, formuleCalcul: e.target.value})}
+                  placeholder="(3*DS + 7*EXAMEN)/10"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="actif"
+                  checked={form.actif}
+                  onChange={(e) => setForm({...form, actif: e.target.checked})}
+                  className="w-4 h-4 text-blue-600 rounded"
+                />
+                <label htmlFor="actif" className="text-sm text-slate-700">ECUE actif</label>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="flex-1 px-4 py-2 border border-slate-200 text-slate-600 rounded-lg font-semibold hover:bg-slate-50 transition"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
+                >
+                  {editingECUE ? '💾 Enregistrer' : '➕ Créer'}
+                </button>
+              </div>
+            </form>
           </div>
-          
-          <div className="grid grid-cols-2 gap-4">
-            <Select
-              label="UE parente"
-              required
-              value={formData.ue}
-              onChange={(e) => setFormData({ ...formData, ue: e.target.value })}
-              options={[
-                { value: '', label: 'Sélectionner une UE' },
-                ...ues.map(u => ({ value: u._id, label: `${u.codeUE} - ${u.nom} (${u.semestre})` }))
-              ]}
-              error={formErrors.ue}
-            />
-            
-            <Input
-              label="Coefficient"
-              type="number"
-              required
-              step="0.5"
-              min="0.5"
-              placeholder="Ex: 1.5"
-              value={formData.coefficient}
-              onChange={(e) => setFormData({ ...formData, coefficient: e.target.value })}
-              error={formErrors.coefficient}
-            />
-          </div>
-          
-          <div className="grid grid-cols-3 gap-4">
-            <Input
-              label="CM (heures/semaine)"
-              type="number"
-              step="0.25"
-              min="0"
-              placeholder="0"
-              value={formData.cmHeures}
-              onChange={(e) => setFormData({ ...formData, cmHeures: e.target.value })}
-              error={formErrors.cmHeures}
-            />
-            <Input
-              label="TD (heures/semaine)"
-              type="number"
-              step="0.25"
-              min="0"
-              placeholder="0"
-              value={formData.tdHeures}
-              onChange={(e) => setFormData({ ...formData, tdHeures: e.target.value })}
-              error={formErrors.tdHeures}
-            />
-            <Input
-              label="TP (heures/semaine)"
-              type="number"
-              step="0.25"
-              min="0"
-              placeholder="0"
-              value={formData.tpHeures}
-              onChange={(e) => setFormData({ ...formData, tpHeures: e.target.value })}
-              error={formErrors.tpHeures}
-            />
-          </div>
-          
-          <Select
-            label="Régime d'évaluation"
-            required
-            value={formData.regime}
-            onChange={(e) => {
-              const nouveauRegime = e.target.value;
-              setFormData({ 
-                ...formData, 
-                regime: nouveauRegime,
-                formuleCalcul: genererFormule(nouveauRegime)
-              });
-            }}
-            options={REGIMES}
-            error={formErrors.regime}
-          />
-          
-          <Textarea
-            label="Formule de calcul (optionnel)"
-            placeholder="Ex: (3*DS + 7*EXAMEN)/10"
-            value={formData.formuleCalcul}
-            onChange={(e) => setFormData({ ...formData, formuleCalcul: e.target.value })}
-            rows={2}
-          />
-          
-          <div className="bg-slate-50 p-3 rounded-lg">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">📌 Information</p>
-            <p className="text-xs text-slate-600">
-              Le régime <strong>{formData.regime}</strong> utilise la formule : <code className="bg-white px-1 py-0.5 rounded">{formData.formuleCalcul || genererFormule(formData.regime)}</code>
-            </p>
-          </div>
-          
-          <div className="flex gap-3 pt-4">
-            <Button type="button" variant="secondary" onClick={() => setModalOpen(false)} className="flex-1">
-              Annuler
-            </Button>
-            <Button type="submit" loading={submitting} className="flex-1">
-              {modalMode === 'create' ? 'Créer' : 'Enregistrer'}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        </div>
+      )}
     </div>
   );
 };
 
-export default GestionECUEPage;
+export default GererECUE;

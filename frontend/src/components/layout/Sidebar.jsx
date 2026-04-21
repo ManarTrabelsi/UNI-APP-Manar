@@ -35,15 +35,18 @@ const Sidebar = () => {
     { to: '/admin/ecues', icon: FiBookOpen, label: 'Modules (ECUE)' },
     { to: '/admin/inscriptions', icon: FiAward, label: 'Inscriptions' },
     { to: '/admin/demandes', icon: FiFileText, label: 'Traiter les demandes' },
-    { to: '/actualites', icon: FiRss, label: 'Actualités' },
+    { to: '/admin/actualites', icon: FiRss, label: 'Actualités' },
   ];
 
   // ========== MENU SCOLARITÉ ==========
-  const scolariteItems = [
-    { to: '/scolarite/demandes', icon: FiFileText, label: 'Traiter les demandes' },
-    { to: '/scolarite/notes', icon: FiBook, label: 'Publier les notes' },
-    { to: '/actualites', icon: FiRss, label: 'Actualités' },
-  ];
+  // ========== MENU SCOLARITÉ (COMPLET) ==========
+const scolariteItems = [
+  { to: '/scolarite/dashboard', icon: FiBarChart2, label: ' Tableau de bord' },
+  { to: '/scolarite/demandes', icon: FiFileText, label: ' Traiter les demandes' },
+  { to: '/scolarite/inscriptions', icon: FiAward, label: ' Gérer inscriptions' },
+  { to: '/scolarite/notes', icon: FiStar, label: ' Publier les notes' },
+  { to: '/scolarite/actualites', icon: FiRss, label: ' Actualités' },
+];
 
   // ========== MENU ENSEIGNANT ==========
   const enseignantItems = [
@@ -59,6 +62,8 @@ const Sidebar = () => {
     { to: '/etudiant/dashboard', icon: FiBarChart2, label: 'Mon tableau de bord' },
     { to: '/etudiant/cours', icon: FiBookOpen, label: 'Mes cours en ligne' },
     { to: '/etudiant/emploi-du-temps', icon: FiCalendar, label: 'Emploi du temps' },
+      { to: '/etudiant/notes', icon: FiStar, label: 'Mes notes' },  // ← AJOUTER CETTE LIGNE
+
     { to: '/etudiant/actualites', icon: FiRss, label: 'Actualités' },
     { to: '/etudiant/mes-demandes', icon: FiFileText, label: 'Mes demandes' },
     { to: '/etudiant/devoirs', icon: FiFileText, label: 'Devoirs' }
