@@ -5,10 +5,15 @@ import 'react-toastify/dist/ReactToastify.css';
 import './styles/index.css';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Spinner from './components/ui/Spinner';
-import LoginPage from './pages/shared/LoginPage';
+
+// Layout
 import AppLayout from './components/layout/AppLayout';
+
+// Pages Auth
+import LoginPage from './pages/shared/LoginPage';
+
+// Pages Admin
 import AdminDashboard from './pages/admin/DashboardPage';
-import EtudiantDashboard from './pages/etudiant/EtudiantDashboard';
 import GestionUEPage from './pages/admin/GestionUEPage';
 import GestionECUEPage from './pages/admin/GestionECUEPage';
 import GestionGroupesPage from './pages/admin/GestionGroupesPage';
@@ -18,67 +23,96 @@ import GestionDemandesPage from './pages/admin/GestionDemandesPage';
 import GestionFilieresPage from './pages/admin/GestionFilieresPage';
 import GestionNiveauxPage from './pages/admin/GestionNiveauxPage';
 
-// Composant de protection des routes
+// Pages Étudiant
+import EtudiantDashboard from './pages/etudiant/EtudiantDashboard';
+import MesDemandesPage from './pages/etudiant/MesDemandesPage';
+import CoursEtudiantPage from './pages/etudiant/CoursEtudiantPage';
+import ActualitesPage from './pages/etudiant/ActualitesPage';
+import EmploiDuTempsPage from './pages/etudiant/EmploiDuTempsPage';
+
+/* ── Garde d'authentification ── */
 const RequireAuth = ({ children, roles }) => {
   const { user, loading, estConnecte } = useAuth();
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
   if (!estConnecte) return <Navigate to="/login" replace />;
   if (roles && !roles.includes(user?.role)) return <Navigate to="/" replace />;
   return children;
 };
 
-// Redirection selon le rôle
+/* ── Redirection par rôle ── */
 const RedirectByRole = () => {
   const { user, loading, estConnecte } = useAuth();
   if (loading) return <Spinner />;
   if (!estConnecte) return <Navigate to="/login" replace />;
-  
+
   const routes = {
     admin: '/admin/dashboard',
     scolarite: '/scolarite/dashboard',
     enseignant: '/enseignant/mes-enseignements',
-    etudiant: '/etudiant/mes-demandes',
+    etudiant: '/etudiant/dashboard',
     chef_departement: '/chef/dashboard',
   };
   return <Navigate to={routes[user?.role] || '/login'} replace />;
 };
 
+/* ── Routes ── */
 const AppRoutes = () => (
   <Routes>
-    {/* Routes publiques */}
+    {/* Publiques */}
     <Route path="/login" element={<LoginPage />} />
     <Route path="/" element={<RedirectByRole />} />
 
-    {/* Routes protégées avec Layout */}
+    {/* Protégées avec Layout */}
     <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
-      
-      {/* Admin */}
+
+      {/* ── Admin ── */}
       <Route path="/admin/dashboard" element={<AdminDashboard />} />
       <Route path="/admin/ues" element={<GestionUEPage />} />
-<Route path="/admin/ecues" element={<GestionECUEPage />} />
-<Route path="/admin/groupes" element={<GestionGroupesPage />} />
-<Route path="/admin/inscriptions" element={<GestionInscriptionsPage />} />
-<Route path="/admin/demandes" element={<GestionDemandesPage />} />
-<Route path="/admin/niveaux" element={<GestionNiveauxPage />} />
+      <Route path="/admin/ecues" element={<GestionECUEPage />} />
+      <Route path="/admin/groupes" element={<GestionGroupesPage />} />
+      <Route path="/admin/inscriptions" element={<GestionInscriptionsPage />} />
+      <Route path="/admin/demandes" element={<GestionDemandesPage />} />
+      <Route path="/admin/niveaux" element={<GestionNiveauxPage />} />
+      <Route path="/admin/users" element={<GestionUtilisateursPage />} />
+      <Route path="/admin/filieres" element={<GestionFilieresPage />} />
 
-<Route path="/admin/users" element={<GestionUtilisateursPage />} />
-<Route path="/admin/filieres" element={<GestionFilieresPage />} />
+      {/* ── Scolarité ── */}
+      <Route
+        path="/scolarite/dashboard"
+        element={<div className="p-8">Dashboard Scolarité (à venir)</div>}
+      />
+      <Route
+        path="/scolarite/demandes"
+        element={<GestionDemandesPage />}
+      />
 
-      {/* Scolarité */}
-      <Route path="/scolarite/dashboard" element={<div className="p-8">Dashboard Scolarité (à venir)</div>} />
-      
-      {/* Enseignant */}
-      <Route path="/enseignant/mes-enseignements" element={<div className="p-8">Mes enseignements (à venir)</div>} />
-      
-      {/* Étudiant */}
+      {/* ── Enseignant ── */}
+      <Route
+        path="/enseignant/mes-enseignements"
+        element={<div className="p-8">Mes enseignements (à venir)</div>}
+      />
+
+      {/* ── Étudiant ── (MODULE COMPLET) */}
       <Route path="/etudiant/dashboard" element={<EtudiantDashboard />} />
+      <Route path="/etudiant/cours" element={<CoursEtudiantPage />} />
+      <Route path="/etudiant/emploi-du-temps" element={<EmploiDuTempsPage />} />
+      <Route path="/etudiant/actualites" element={<ActualitesPage />} />
+      <Route path="/etudiant/mes-demandes" element={<MesDemandesPage />} />
 
-      <Route path="/etudiant/mes-demandes" element={<div className="p-8">Mes demandes (à venir)</div>} />
-      <Route path="/etudiant/mes-resultats" element={<div className="p-8">Mes résultats (à venir)</div>} />
-      
-      {/* Pages partagées */}
-      <Route path="/actualites" element={<div className="p-8">Actualités (à venir)</div>} />
-      <Route path="/cours" element={<div className="p-8">Cours (à venir)</div>} />
+      {/* Pages partagées (accessible à tous les rôles) */}
+      <Route path="/actualites" element={<ActualitesPage />} />
+
+      {/* ── Chef de département ── */}
+      <Route
+        path="/chef/dashboard"
+        element={<div className="p-8">Dashboard Chef de Département (à venir)</div>}
+      />
     </Route>
 
     {/* 404 */}
@@ -90,14 +124,14 @@ const App = () => (
   <BrowserRouter>
     <AuthProvider>
       <AppRoutes />
-      <ToastContainer 
-        position="top-right" 
-        autoClose={3000} 
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
         hideProgressBar={false}
-        newestOnTop 
-        closeOnClick 
-        pauseOnHover 
-        theme="light" 
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+        theme="light"
       />
     </AuthProvider>
   </BrowserRouter>
