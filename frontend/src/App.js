@@ -9,6 +9,7 @@ import DeposerCours from './pages/enseignant/DeposerCours';
 
 // Layout
 import AppLayout from './components/layout/AppLayout';
+import MesModules from './pages/enseignant/MesModules';
 
 // Pages Auth
 import LoginPage from './pages/shared/LoginPage';
@@ -32,6 +33,7 @@ import CoursEtudiantPage from './pages/etudiant/CoursEtudiantPage';
 import ActualitesPage from './pages/etudiant/ActualitesPage';
 import EmploiDuTempsPage from './pages/etudiant/EmploiDuTempsPage';
 import AssignmentsPage from './pages/etudiant/AssignmentsPage';
+import EnseignantDashboard from './pages/enseignant/EnseignantDashboard';
 
 
 import CreerDevoir from './pages/enseignant/CreerDevoir';
@@ -107,6 +109,8 @@ const AppRoutes = () => (
 <Route path="/enseignant/devoirs/noter" element={<NoterDevoirs />} />
 <Route path="/enseignant/cours/deposer" element={<DeposerCours />} />
 
+<Route path="/enseignant/mes-modules" element={<MesModules />} />
+<Route path="/enseignant/dashboard" element={<EnseignantDashboard />} />
 
       {/* ── Étudiant ── (MODULE COMPLET) */}
       <Route path="/etudiant/dashboard" element={<EtudiantDashboard />} />
