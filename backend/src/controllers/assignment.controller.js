@@ -110,9 +110,23 @@ exports.mesAssignments = async (req, res) => {
 };
 
 // ========== RENDRE UN DEVOIR ==========
+// ========== RENDRE UN DEVOIR (CORRIGÉ) ==========
 exports.soumettreAssignment = async (req, res) => {
   try {
-    const { assignmentId, commentaire } = req.body;
+    // ✅ CORRECTION: Prendre l'ID depuis req.params, pas req.body
+    const assignmentId = req.params.id;
+    const { commentaire } = req.body;
+    
+    console.log("📝 Tentative soumission devoir ID:", assignmentId);
+    
+    // Vérifier que l'ID est valide
+    const mongoose = require("mongoose");
+    if (!mongoose.Types.ObjectId.isValid(assignmentId)) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "ID de devoir invalide" 
+      });
+    }
     
     const assignment = await Assignment.findById(assignmentId);
     if (!assignment) {
@@ -156,6 +170,7 @@ exports.soumettreAssignment = async (req, res) => {
       submission,
     });
   } catch (error) {
+    console.error("Erreur soumission:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

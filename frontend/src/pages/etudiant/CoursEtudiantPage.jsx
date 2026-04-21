@@ -13,10 +13,10 @@ import { toast } from 'react-toastify';
 const API_BASE = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5000';
 
 const FILE_TYPE_CONFIG = {
-  pdf:          { icon: FiFileText, style: 'bg-red-50 text-red-600 border-red-100' },
-  video:        { icon: FiVideo,    style: 'bg-violet-50 text-violet-600 border-violet-100' },
-  presentation: { icon: FiLayers,  style: 'bg-amber-50 text-amber-600 border-amber-100' },
-  default:      { icon: FiPaperclip, style: 'bg-slate-50 text-slate-500 border-slate-100' },
+  pdf:          { icon: FiFileText, style: 'bg-red-50 text-red-600 border-red-200', hoverStyle: 'group-hover:bg-red-100' },
+  video:        { icon: FiVideo,    style: 'bg-violet-50 text-violet-600 border-violet-200', hoverStyle: 'group-hover:bg-violet-100' },
+  presentation: { icon: FiLayers,  style: 'bg-amber-50 text-amber-600 border-amber-200', hoverStyle: 'group-hover:bg-amber-100' },
+  default:      { icon: FiPaperclip, style: 'bg-slate-50 text-slate-500 border-slate-200', hoverStyle: 'group-hover:bg-slate-100' },
 };
 
 const REGIME_STYLE = {
@@ -26,8 +26,12 @@ const REGIME_STYLE = {
 };
 
 const SEMESTRE_COLORS = [
-  'bg-blue-600', 'bg-violet-600', 'bg-emerald-600',
-  'bg-amber-600', 'bg-rose-600',  'bg-cyan-600',
+  'from-blue-500 to-blue-600', 
+  'from-violet-500 to-violet-600', 
+  'from-emerald-500 to-emerald-600',
+  'from-amber-500 to-amber-600', 
+  'from-rose-500 to-rose-600',  
+  'from-cyan-500 to-cyan-600',
 ];
 
 /* ─────────────────────────────────────────────
@@ -35,7 +39,7 @@ const SEMESTRE_COLORS = [
 ───────────────────────────────────────────── */
 const getFileConfig = (type) => FILE_TYPE_CONFIG[type] ?? FILE_TYPE_CONFIG.default;
 
-const getSemestreColor = (s) =>
+const getSemestreGradient = (s) =>
   SEMESTRE_COLORS[(parseInt(s?.substring(1) || '1') - 1) % SEMESTRE_COLORS.length];
 
 const formatShortDate = (d) =>
@@ -50,10 +54,10 @@ const formatLongDate = (d) =>
    FILE TYPE ICON
 ───────────────────────────────────────────── */
 const FileTypeIcon = ({ type, size = 'md' }) => {
-  const { icon: Icon, style } = getFileConfig(type);
+  const { icon: Icon, style, hoverStyle } = getFileConfig(type);
   const sizeClass = size === 'sm' ? 'w-8 h-8' : 'w-10 h-10';
   return (
-    <div className={`shrink-0 flex items-center justify-center ${sizeClass} rounded-lg border ${style}`}>
+    <div className={`shrink-0 flex items-center justify-center ${sizeClass} rounded-xl border transition-all duration-200 ${style} ${hoverStyle}`}>
       <Icon size={size === 'sm' ? 13 : 16} />
     </div>
   );
@@ -72,26 +76,29 @@ const CoursCard = ({ cours, onView }) => {
   return (
     <div
       onClick={() => onView(cours)}
-      className="group flex items-center gap-3 p-3.5 bg-white rounded-xl border border-slate-100 hover:border-blue-200 hover:shadow-md transition-all duration-200 cursor-pointer"
+      className="group flex items-center gap-3 p-4 bg-white rounded-xl border border-slate-100 hover:border-blue-200 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
     >
       <FileTypeIcon type={cours.typeFichier} size="sm" />
 
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-slate-800 truncate group-hover:text-blue-700 transition-colors">
+        <p className="text-sm font-bold text-slate-800 truncate group-hover:text-blue-600 transition-colors">
           {cours.titre}
         </p>
         {cours.description && (
           <p className="text-[11px] text-slate-400 truncate mt-0.5">{cours.description}</p>
         )}
-        <div className="flex items-center gap-3 mt-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
           <span className="text-[10px] text-slate-400 flex items-center gap-1">
             <FiEye size={9} />
             {cours.nombreVues} vue{cours.nombreVues > 1 ? 's' : ''}
           </span>
           {cours.enseignant && (
-            <span className="text-[10px] text-slate-400 truncate">
-              {cours.enseignant.prenom} {cours.enseignant.nom}
-            </span>
+            <>
+              <span className="w-0.5 h-0.5 bg-slate-300 rounded-full" />
+              <span className="text-[10px] text-slate-400 truncate">
+                {cours.enseignant.prenom} {cours.enseignant.nom}
+              </span>
+            </>
           )}
           <span className="text-[10px] text-slate-300 shrink-0">
             {formatShortDate(cours.createdAt)}
@@ -102,7 +109,7 @@ const CoursCard = ({ cours, onView }) => {
       {cours.fichierSupport && (
         <button
           onClick={handleDownload}
-          className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white rounded-lg transition-all duration-200"
+          className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-600 hover:text-white transition-all duration-200 hover:shadow-md"
         >
           <FiDownload size={11} />
           <span className="hidden sm:inline">Télécharger</span>
@@ -125,21 +132,23 @@ const ECUEAccordion = ({ ecue, searchQuery, onViewCours }) => {
   if (searchQuery && filteredCours.length === 0) return null;
 
   return (
-    <div className="border border-slate-100 rounded-xl overflow-hidden">
+    <div className="border border-slate-100 rounded-xl overflow-hidden transition-all duration-200">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center gap-3 px-4 py-3 bg-slate-50/80 hover:bg-slate-100 transition-colors text-left"
+        className="w-full flex items-center gap-3 px-4 py-3.5 bg-slate-50/50 hover:bg-slate-100 transition-all duration-200 text-left group"
       >
         <span className={`shrink-0 text-[9px] font-bold px-2 py-0.5 rounded-full ${REGIME_STYLE[ecue.regime] ?? 'bg-slate-100 text-slate-500'}`}>
           {ecue.regime}
         </span>
         <span className="text-[10px] font-bold text-slate-400 font-mono shrink-0">{ecue.codeECUE}</span>
-        <span className="font-semibold text-slate-700 text-sm truncate flex-1">{ecue.nom}</span>
+        <span className="font-semibold text-slate-700 text-sm truncate flex-1 group-hover:text-blue-600 transition-colors">
+          {ecue.nom}
+        </span>
 
-        <div className="flex items-center gap-2 shrink-0 text-[10px] text-slate-400">
-          {ecue.cmHeures > 0 && <span>CM {ecue.cmHeures}h</span>}
-          {ecue.tdHeures > 0 && <span>TD {ecue.tdHeures}h</span>}
-          {ecue.tpHeures > 0 && <span>TP {ecue.tpHeures}h</span>}
+        <div className="hidden md:flex items-center gap-2 shrink-0 text-[10px] text-slate-400">
+          {ecue.cmHeures > 0 && <span className="bg-white/50 px-1.5 py-0.5 rounded">CM {ecue.cmHeures}h</span>}
+          {ecue.tdHeures > 0 && <span className="bg-white/50 px-1.5 py-0.5 rounded">TD {ecue.tdHeures}h</span>}
+          {ecue.tpHeures > 0 && <span className="bg-white/50 px-1.5 py-0.5 rounded">TP {ecue.tpHeures}h</span>}
           <span className={`px-2 py-0.5 rounded-full font-bold ${
             ecue.totalCours > 0 ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-400'
           }`}>
@@ -147,28 +156,32 @@ const ECUEAccordion = ({ ecue, searchQuery, onViewCours }) => {
           </span>
         </div>
 
-        <span className="text-slate-400 ml-1 shrink-0">
+        <span className="text-slate-400 ml-1 shrink-0 transition-transform duration-200">
           {open ? <FiChevronDown size={15} /> : <FiChevronRight size={15} />}
         </span>
       </button>
 
-      {open && (
-        <div className="p-3 space-y-2 bg-white border-t border-slate-100">
-          {filteredCours.length === 0 ? (
-            <div className="py-10 flex flex-col items-center gap-2 text-center">
-              <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
-                <FiBookOpen size={16} className="text-slate-300" />
+      <div className={`overflow-hidden transition-all duration-300 ${open ? 'max-h-[2000px]' : 'max-h-0'}`}>
+        {open && (
+          <div className="p-3 space-y-2 bg-white border-t border-slate-100">
+            {filteredCours.length === 0 ? (
+              <div className="py-12 flex flex-col items-center gap-3 text-center">
+                <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center">
+                  <FiBookOpen size={18} className="text-slate-300" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Aucun support disponible</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">L'enseignant n'a pas encore déposé de cours</p>
+                </div>
               </div>
-              <p className="text-xs font-medium text-slate-500">Aucun support disponible</p>
-              <p className="text-[11px] text-slate-400">L'enseignant n'a pas encore déposé de cours</p>
-            </div>
-          ) : (
-            filteredCours.map((cours) => (
-              <CoursCard key={cours.id} cours={cours} onView={onViewCours} />
-            ))
-          )}
-        </div>
-      )}
+            ) : (
+              filteredCours.map((cours) => (
+                <CoursCard key={cours.id} cours={cours} onView={onViewCours} />
+              ))
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
@@ -188,40 +201,38 @@ const UESection = ({ ue, searchQuery, onViewCours }) => {
     <div className="space-y-3">
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="w-full flex items-center gap-3 text-left group"
+        className="w-full flex items-center gap-3 text-left group py-1"
       >
-        <div className={`shrink-0 px-2.5 py-1 rounded-lg text-white text-[10px] font-bold tracking-wide ${getSemestreColor(ue.semestre)}`}>
+        <div className={`shrink-0 px-2.5 py-1 rounded-lg bg-gradient-to-r text-white text-[10px] font-bold tracking-wide shadow-sm ${getSemestreGradient(ue.semestre)}`}>
           {ue.semestre}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[10px] text-slate-400 font-mono shrink-0">{ue.codeUE}</span>
-            <h3 className="font-bold text-slate-800 text-sm group-hover:text-blue-700 transition-colors truncate">
+            <h3 className="font-bold text-slate-800 text-sm group-hover:text-blue-600 transition-colors truncate">
               {ue.nom}
             </h3>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0 text-[10px]">
-          <span className="px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full">{ue.credits} crédits</span>
+          <span className="px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full font-medium">{ue.credits} crédits</span>
           <span className="px-2 py-0.5 bg-blue-50 text-blue-600 rounded-full font-semibold">{ue.totalCours} cours</span>
         </div>
-        <span className="text-slate-400 shrink-0">
+        <span className="text-slate-400 shrink-0 transition-transform duration-200 group-hover:translate-x-1">
           {collapsed ? <FiChevronRight size={15} /> : <FiChevronDown size={15} />}
         </span>
       </button>
 
-      {!collapsed && (
-        <div className="ml-4 pl-4 border-l-2 border-slate-100 space-y-2">
-          {ue.ecues.map((ecue) => (
-            <ECUEAccordion
-              key={ecue.id}
-              ecue={ecue}
-              searchQuery={searchQuery}
-              onViewCours={onViewCours}
-            />
-          ))}
-        </div>
-      )}
+      <div className={`ml-4 pl-4 border-l-2 border-slate-100 space-y-2 transition-all duration-300 ${collapsed ? 'hidden' : ''}`}>
+        {!collapsed && ue.ecues.map((ecue) => (
+          <ECUEAccordion
+            key={ecue.id}
+            ecue={ecue}
+            searchQuery={searchQuery}
+            onViewCours={onViewCours}
+          />
+        ))}
+      </div>
     </div>
   );
 };
@@ -234,11 +245,11 @@ const CoursModal = ({ cours, onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-md"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -252,7 +263,7 @@ const CoursModal = ({ cours, onClose }) => {
           </div>
           <button
             onClick={onClose}
-            className="shrink-0 p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-700 transition-colors"
+            className="shrink-0 p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-700 transition-all duration-200"
           >
             <FiX size={16} />
           </button>
@@ -260,7 +271,7 @@ const CoursModal = ({ cours, onClose }) => {
 
         {/* Body */}
         <div className="p-5 space-y-4">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <div className="p-3 bg-slate-50 rounded-xl">
               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">Type</p>
               <p className="text-sm font-semibold text-slate-700 capitalize">{cours.typeFichier}</p>
@@ -291,7 +302,7 @@ const CoursModal = ({ cours, onClose }) => {
               href={`${API_BASE}${cours.fichierSupport}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm transition-colors"
+              className="flex items-center justify-center gap-2 w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm transition-all duration-200 hover:shadow-lg"
             >
               <FiDownload size={16} />
               Télécharger le support
@@ -305,7 +316,7 @@ const CoursModal = ({ cours, onClose }) => {
 
           <button
             onClick={onClose}
-            className="w-full py-2.5 border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50 transition-colors text-sm font-medium"
+            className="w-full py-2.5 border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50 hover:border-slate-300 transition-all duration-200 text-sm font-medium"
           >
             Fermer
           </button>
@@ -329,7 +340,7 @@ const SkeletonLoader = () => (
         </div>
         <div className="ml-8 space-y-2">
           {[...Array(2)].map((_, j) => (
-            <div key={j} className="h-12 bg-slate-50 rounded-xl border border-slate-100" />
+            <div key={j} className="h-14 bg-slate-50 rounded-xl border border-slate-100" />
           ))}
         </div>
       </div>
@@ -338,47 +349,20 @@ const SkeletonLoader = () => (
 );
 
 /* ─────────────────────────────────────────────
-   STAT PILL
-───────────────────────────────────────────── */
-const StatPill = ({ label, value, icon: Icon, color }) => {
-  const colorMap = {
-    blue:    'bg-blue-50 text-blue-700',
-    violet:  'bg-violet-50 text-violet-700',
-    emerald: 'bg-emerald-50 text-emerald-700',
-  };
-  return (
-    <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl ${colorMap[color]}`}>
-      <Icon size={14} className="shrink-0" />
-      <div>
-        <span className="text-lg font-black">{value}</span>
-        <span className="text-[11px] font-medium ml-1.5 opacity-70">{label}</span>
-      </div>
-    </div>
-  );
-};
-
-/* ─────────────────────────────────────────────
    MAIN PAGE
 ───────────────────────────────────────────── */
 const CoursEtudiantPage = () => {
-  const [data, setData]               = useState(null);
-  const [loading, setLoading]         = useState(true);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [filtreSemestre, setFiltreSemestre] = useState('');
-  const [selectedCours, setSelectedCours]  = useState(null);
-  const [stats, setStats]             = useState({ totalUEs: 0, totalECUEs: 0, totalCours: 0 });
+  const [selectedCours, setSelectedCours] = useState(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api.get('/cours/mes-cours');
       setData(res.data);
-      let ecues = 0, cours = 0;
-      for (const ue of res.data.cours || []) {
-        ecues += ue.ecues.length;
-        cours += ue.totalCours;
-      }
-      setStats({ totalUEs: res.data.totalUEs, totalECUEs: ecues, totalCours: cours });
     } catch {
       toast.error('Erreur lors du chargement des cours');
     } finally {
@@ -393,22 +377,25 @@ const CoursEtudiantPage = () => {
     setSelectedCours(cours);
   };
 
-  const semestres    = data ? [...new Set(data.cours.map((u) => u.semestre))].sort() : [];
-  const filteredUEs  = (data?.cours || []).filter((ue) => !filtreSemestre || ue.semestre === filtreSemestre);
-  const hasResults   = filteredUEs.some(
+  const semestres = data ? [...new Set(data.cours.map((u) => u.semestre))].sort() : [];
+  const filteredUEs = (data?.cours || []).filter((ue) => !filtreSemestre || ue.semestre === filtreSemestre);
+  const hasResults = filteredUEs.some(
     (ue) => !searchQuery || ue.ecues.some((e) => e.cours.some((c) => c.titre.toLowerCase().includes(searchQuery.toLowerCase())))
   );
 
   return (
-    <div className="min-h-screen bg-slate-50/60 p-4 sm:p-6 lg:p-8">
-      <div className="max-w-5xl mx-auto space-y-5">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100/50 p-4 sm:p-6 lg:p-8">
+      <div className="max-w-5xl mx-auto space-y-6">
 
-        {/* ── Header ── */}
+        {/* ── Header amélioré ── */}
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Mes Cours</h1>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <div className="w-1 h-6 bg-gradient-to-b from-blue-600 to-blue-400 rounded-full" />
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Mes Cours</h1>
+            </div>
             {data && (
-              <p className="text-sm text-slate-500 mt-1 font-medium">
+              <p className="text-sm text-slate-500 font-medium ml-3">
                 {data.niveau && <span>{data.niveau}</span>}
                 {data.groupe && <span className="text-slate-400"> · {data.groupe}</span>}
                 {data.anneeUniversitaire && <span className="text-slate-400"> · {data.anneeUniversitaire}</span>}
@@ -418,45 +405,36 @@ const CoursEtudiantPage = () => {
           <button
             onClick={fetchData}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-600 bg-white border border-slate-200 rounded-xl hover:border-slate-300 hover:bg-slate-50 transition-all disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-600 bg-white border border-slate-200 rounded-xl hover:border-blue-300 hover:text-blue-600 hover:shadow-md transition-all duration-200 disabled:opacity-50"
           >
-            <FiRefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            <FiRefreshCw size={13} className={loading ? 'animate-spin' : 'group-hover:rotate-180 transition-transform'} />
             <span className="hidden sm:inline">Actualiser</span>
           </button>
         </div>
 
-        {/* ── Stats ── */}
-        {!loading && data && (
-          <div className="flex flex-wrap gap-2">
-            <StatPill label="Unités d'Ens." value={stats.totalUEs}   icon={FiLayers}   color="blue"    />
-            <StatPill label="Modules ECUE"  value={stats.totalECUEs} icon={FiBookOpen}  color="violet"  />
-            <StatPill label="Supports"      value={stats.totalCours} icon={FiFileText}  color="emerald" />
-          </div>
-        )}
-
-        {/* ── Filters ── */}
+        {/* ── Filters améliorés ── */}
         <div className="flex flex-wrap gap-3">
-          {/* Search */}
           <div className="relative flex-1 min-w-56">
-            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
             <input
               type="text"
               placeholder="Rechercher un cours..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none"
+              className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none transition-all duration-200"
             />
           </div>
 
-          {/* Semestre filter */}
           {semestres.length > 1 && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <FiFilter size={12} className="text-slate-400" />
-              <div className="flex gap-1">
+              <div className="flex gap-1.5">
                 <button
                   onClick={() => setFiltreSemestre('')}
-                  className={`px-3 py-2 rounded-xl text-[11px] font-bold transition-all ${
-                    !filtreSemestre ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-blue-300'
+                  className={`px-3.5 py-2 rounded-xl text-[11px] font-bold transition-all duration-200 ${
+                    !filtreSemestre 
+                      ? 'bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md shadow-blue-500/20' 
+                      : 'bg-white border border-slate-200 text-slate-600 hover:border-blue-300 hover:text-blue-600'
                   }`}
                 >
                   Tous
@@ -465,8 +443,10 @@ const CoursEtudiantPage = () => {
                   <button
                     key={s}
                     onClick={() => setFiltreSemestre(s)}
-                    className={`px-3 py-2 rounded-xl text-[11px] font-bold transition-all ${
-                      filtreSemestre === s ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-blue-300'
+                    className={`px-3.5 py-2 rounded-xl text-[11px] font-bold transition-all duration-200 ${
+                      filtreSemestre === s 
+                        ? 'bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md shadow-blue-500/20' 
+                        : 'bg-white border border-slate-200 text-slate-600 hover:border-blue-300 hover:text-blue-600'
                     }`}
                   >
                     {s}
@@ -477,25 +457,25 @@ const CoursEtudiantPage = () => {
           )}
         </div>
 
-        {/* ── Content ── */}
+        {/* ── Content amélioré ── */}
         {loading ? (
           <SkeletonLoader />
         ) : !hasResults ? (
-          <div className="bg-white rounded-2xl border border-slate-100 py-24 flex flex-col items-center text-center px-8">
-            <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
-              <FiBook size={24} className="text-slate-300" />
+          <div className="bg-white rounded-2xl border border-slate-100 py-20 flex flex-col items-center text-center px-8 shadow-sm">
+            <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-5">
+              <FiBook size={28} className="text-slate-300" />
             </div>
-            <h3 className="font-bold text-slate-700 text-base mb-1">Aucun cours disponible</h3>
+            <h3 className="font-bold text-slate-700 text-base mb-1.5">Aucun cours disponible</h3>
             <p className="text-sm text-slate-400 max-w-xs">
               {searchQuery
-                ? 'Aucun résultat pour votre recherche'
+                ? 'Aucun résultat ne correspond à votre recherche'
                 : "Aucun support n'a encore été déposé par vos enseignants"}
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {filteredUEs.map((ue) => (
-              <div key={ue.id} className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm">
+              <div key={ue.id} className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm hover:shadow-md transition-shadow duration-300">
                 <UESection ue={ue} searchQuery={searchQuery} onViewCours={handleViewCours} />
               </div>
             ))}

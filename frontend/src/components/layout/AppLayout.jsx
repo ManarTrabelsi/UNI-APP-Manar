@@ -6,27 +6,36 @@ import Header from './Header';
 const AppLayout = () => {
   const location = useLocation();
 
-  // Fonction simple pour transformer le chemin en titre (ex: /admin/users -> Users)
+  // Fonction pour obtenir un titre lisible depuis le chemin
   const getPageTitle = () => {
-    const path = location.pathname.split('/').pop();
-    return path ? path.charAt(0).toUpperCase() + path.slice(1) : 'Dashboard';
+    const pathSegments = location.pathname.split('/').filter(Boolean);
+    const lastSegment = pathSegments[pathSegments.length - 1];
+    
+    const titles = {
+      dashboard: 'Tableau de bord',
+      cours: 'Mes cours',
+      'emploi-du-temps': 'Emploi du temps',
+      actualites: 'Actualités',
+      'mes-demandes': 'Mes demandes',
+      devoirs: 'Devoirs',
+      profile: 'Mon profil'
+    };
+    
+    return titles[lastSegment] || lastSegment?.charAt(0).toUpperCase() + lastSegment?.slice(1) || 'Accueil';
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#F8F9FA] font-sans">
-      {/* Sidebar fixe */}
-      <div className="shrink-0 h-full">
-        <Sidebar />
-      </div>
+    <div className="flex h-screen overflow-hidden bg-slate-50">
+      {/* Sidebar avec transition */}
+      <Sidebar />
 
-      {/* Zone de contenu : Header + Page */}
-      <div className="flex-1 flex flex-col min-w-0 h-full">
-        {/* Header en haut, toujours visible */}
+      {/* Zone de contenu principale */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <Header title={getPageTitle()} />
 
-        {/* Contenu de la page avec scroll indépendant */}
-        <main className="flex-1 overflow-y-auto p-8">
-          <div className="max-w-7xl mx-auto">
+        {/* Contenu scrollable avec animation d'entrée */}
+        <main className="flex-1 overflow-y-auto">
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             <Outlet />
           </div>
         </main>
