@@ -31,7 +31,15 @@ router.post(
   upload.single("fichier"),
   assignmentController.soumettreAssignment
 );
+// ========== ROUTES ENSEIGNANT ==========
+// Récupérer les devoirs de l'enseignant
+router.get("/enseignant/mes-devoirs", proteger, autoriser("enseignant"), assignmentController.mesDevoirsEnseignant);
 
+// Récupérer les soumissions d'un devoir
+router.get("/:id/soumissions", proteger, autoriser("enseignant"), assignmentController.getSoumissions);
+
+// Noter une soumission
+router.put("/soumissions/:id/noter", proteger, autoriser("enseignant"), assignmentController.noterSoumission);
 // Routes enseignant/admin
 router.post(
   "/",

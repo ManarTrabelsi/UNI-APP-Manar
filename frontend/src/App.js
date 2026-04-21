@@ -5,12 +5,14 @@ import 'react-toastify/dist/ReactToastify.css';
 import './styles/index.css';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Spinner from './components/ui/Spinner';
+import DeposerCours from './pages/enseignant/DeposerCours';
 
 // Layout
 import AppLayout from './components/layout/AppLayout';
 
 // Pages Auth
 import LoginPage from './pages/shared/LoginPage';
+import NoterDevoirs from './pages/enseignant/NoterDevoirs';
 
 // Pages Admin
 import AdminDashboard from './pages/admin/DashboardPage';
@@ -30,6 +32,9 @@ import CoursEtudiantPage from './pages/etudiant/CoursEtudiantPage';
 import ActualitesPage from './pages/etudiant/ActualitesPage';
 import EmploiDuTempsPage from './pages/etudiant/EmploiDuTempsPage';
 import AssignmentsPage from './pages/etudiant/AssignmentsPage';
+
+
+import CreerDevoir from './pages/enseignant/CreerDevoir';
 
 /* ── Garde d'authentification ── */
 const RequireAuth = ({ children, roles }) => {
@@ -98,6 +103,10 @@ const AppRoutes = () => (
         path="/enseignant/mes-enseignements"
         element={<div className="p-8">Mes enseignements (à venir)</div>}
       />
+      <Route path="/enseignant/devoirs/creer" element={<CreerDevoir />} />
+<Route path="/enseignant/devoirs/noter" element={<NoterDevoirs />} />
+<Route path="/enseignant/cours/deposer" element={<DeposerCours />} />
+
 
       {/* ── Étudiant ── (MODULE COMPLET) */}
       <Route path="/etudiant/dashboard" element={<EtudiantDashboard />} />

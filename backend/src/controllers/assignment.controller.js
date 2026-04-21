@@ -174,7 +174,76 @@ exports.soumettreAssignment = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+// ========== MES DEVOIRS (ENSEIGNANT) ==========
+exports.mesDevoirsEnseignant = async (req, res) => {
+  try {
+    const assignments = await Assignment.find({ enseignant: req.user._id, actif: true })
+      .populate("ecue", "codeECUE nom")
+      .sort({ dateLimite: -1 });
+    
+    // Compter les soumissions pour chaque devoir
+    const assignmentsAvecSoumissions = await Promise.all(assignments.map(async (a) => {
+      const nbSoumissions = await Submission.countDocuments({ assignment: a._id });
+      return {
+        ...a.toObject(),
+        nbSoumissions
+      };
+    }));
+    
+    res.json({ success: true, assignments: assignmentsAvecSoumissions });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
 
+// ========== RÉCUPÉRER LES SOUMISSIONS D'UN DEVOIR ==========
+exports.getSoumissions = async (req, res) => {
+  try {
+    const assignment = await Assignment.findById(req.params.id);
+    if (!assignment) {
+      return res.status(404).json({ success: false, message: "Devoir non trouvé" });
+    }
+    
+    // Vérifier que l'enseignant est bien le propriétaire
+    if (assignment.enseignant.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: "Non autorisé" });
+    }
+    
+    const soumissions = await Submission.find({ assignment: req.params.id })
+      .populate("etudiant", "nom prenom email")
+      .sort({ dateRendu: -1 });
+    
+    res.json({ success: true, soumissions });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// ========== NOTER UNE SOUMISSION ==========
+exports.noterSoumission = async (req, res) => {
+  try {
+    const { note, commentaireEnseignant } = req.body;
+    
+    const submission = await Submission.findById(req.params.id).populate("assignment");
+    if (!submission) {
+      return res.status(404).json({ success: false, message: "Soumission non trouvée" });
+    }
+    
+    // Vérifier que l'enseignant est le propriétaire du devoir
+    if (submission.assignment.enseignant.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: "Non autorisé" });
+    }
+    
+    submission.note = parseFloat(note);
+    submission.commentaireEnseignant = commentaireEnseignant || "";
+    submission.statut = "graded";
+    await submission.save();
+    
+    res.json({ success: true, message: "Note attribuée avec succès", submission });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
 // ========== DÉTAIL D'UN DEVOIR ==========
 exports.detailAssignment = async (req, res) => {
   try {

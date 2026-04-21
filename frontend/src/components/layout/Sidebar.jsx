@@ -4,7 +4,7 @@ import {
   FiFileText, FiUsers, FiBarChart2, FiLogOut,
   FiBookOpen, FiRss, FiCalendar, FiBook,
   FiStar, FiTrendingUp, FiGrid, FiAward, FiLayers,
-  FiHome, FiSettings, FiPieChart, FiMenu, FiX
+  FiHome, FiSettings, FiPieChart, FiMenu, FiX,FiUpload
 } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 
@@ -47,12 +47,11 @@ const Sidebar = () => {
 
   // ========== MENU ENSEIGNANT ==========
   const enseignantItems = [
-    { to: '/enseignant/dashboard', icon: FiBarChart2, label: 'Tableau de bord' },
-    { to: '/enseignant/mes-modules', icon: FiBookOpen, label: 'Mes modules' },
-    { to: '/enseignant/saisie-notes', icon: FiStar, label: 'Saisir les notes' },
-    { to: '/enseignant/mes-cours', icon: FiBook, label: 'Mes cours' },
-    { to: '/enseignant/etudiants', icon: FiUsers, label: 'Liste des étudiants' },
-    { to: '/actualites', icon: FiRss, label: 'Actualités' },
+  { to: '/enseignant/dashboard', icon: FiBarChart2, label: 'Tableau de bord' },
+  { to: '/enseignant/mes-modules', icon: FiBookOpen, label: 'Mes modules' },
+  { to: '/enseignant/devoirs/creer', icon: FiFileText, label: 'Créer devoir' },
+  { to: '/enseignant/devoirs/noter', icon: FiStar, label: 'Noter devoirs' },
+  { to: '/enseignant/cours/deposer', icon: FiUpload, label: 'Déposer cours' },
   ];
 
   // ========== MENU ÉTUDIANT ========== (complet)
