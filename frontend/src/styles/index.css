@@ -1,0 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    /* CHANGEMENT ICI : Un gris froid très clair pour la modernité */
+    background-color: #F8FAFC; 
+    color: #1E293B;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 { letter-spacing: -0.02em; }
+}
+
+@layer components {
+  /* Bouton style "Apple/Stripe" - Arrondi et moderne */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-2.5
+           bg-blue-600 text-white text-sm font-semibold rounded-lg
+           hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/20
+           active:scale-95
+           transition-all duration-200;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-2.5
+           bg-white text-slate-700 text-sm font-semibold rounded-lg
+           border border-slate-200
+           hover:bg-slate-50 hover:border-slate-300
+           transition-all duration-200;
+  }
+
+  /* Cartes modernes avec ombre douce */
+  .card {
+    @apply bg-white border border-slate-100 p-6 rounded-xl shadow-sm;
+  }
+
+  /* Inputs épurés */
+  .input-field {
+    @apply block w-full bg-slate-50
+           border border-slate-200 rounded-lg
+           px-4 py-2.5
+           text-sm text-slate-900
+           placeholder-slate-400
+           focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500
+           transition-all duration-200;
+  }
+
+  .label {
+    @apply block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 ml-1;
+  }
+
+  /* Badges avec coins arrondis (plus "Humain" que les bords tranchants) */
+  .badge-base {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider;
+  }
+
+  .badge-en_attente     { @apply badge-base bg-amber-50  text-amber-700 border border-amber-200; }
+  .badge-en_cours        { @apply badge-base bg-blue-50   text-blue-700  border border-blue-200; }
+  .badge-traitee         { @apply badge-base bg-emerald-50 text-emerald-700 border border-emerald-200; }
+  .badge-refusee         { @apply badge-base bg-red-50    text-red-700   border border-red-200; }
+}
