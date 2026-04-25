@@ -1,7 +1,239 @@
 import React, { useState, useEffect } from 'react';
+import { 
+  FiBook, FiGrid, FiLayers, FiFileText, FiUsers, 
+  FiStar, FiCheckCircle, FiAlertCircle, FiRefreshCw,
+  FiSave, FiEdit2, FiSend, FiFilter, FiChevronDown,
+  FiChevronRight, FiInfo, FiDownload, FiAward
+} from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 
+/* ─────────────────────────────────────────────
+   CONSTANTS
+───────────────────────────────────────────── */
+const TYPE_EVALUATION = {
+  devoir: { label: 'Devoir', color: 'blue' },
+  examen: { label: 'Examen', color: 'red' },
+  projet: { label: 'Projet', color: 'violet' },
+  quiz: { label: 'Quiz', color: 'amber' }
+};
+
+/* ─────────────────────────────────────────────
+   HELPERS
+───────────────────────────────────────────── */
+const formatDate = (date) => {
+  if (!date) return '';
+  return new Date(date).toLocaleDateString('fr-FR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  });
+};
+
+const getNoteColor = (note) => {
+  if (!note) return 'text-slate-400';
+  if (note >= 16) return 'text-emerald-600';
+  if (note >= 14) return 'text-blue-600';
+  if (note >= 12) return 'text-cyan-600';
+  if (note >= 10) return 'text-amber-600';
+  return 'text-red-600';
+};
+
+const getEvaluationTypeConfig = (type) => {
+  return TYPE_EVALUATION[type] || { label: type || 'Évaluation', color: 'slate' };
+};
+
+/* ─────────────────────────────────────────────
+   SKELETON LOADER
+───────────────────────────────────────────── */
+const SkeletonLoader = () => (
+  <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100/50 p-4 sm:p-6 lg:p-8">
+    <div className="max-w-7xl mx-auto space-y-6">
+      <div className="space-y-2">
+        <div className="h-8 bg-slate-200 rounded-lg w-48 animate-pulse" />
+        <div className="h-4 bg-slate-100 rounded-lg w-64 animate-pulse" />
+      </div>
+      <div className="bg-white rounded-2xl border border-slate-100 p-5 animate-pulse">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          {[1, 2, 3, 4, 5].map(i => (
+            <div key={i} className="space-y-2">
+              <div className="h-4 bg-slate-200 rounded w-20" />
+              <div className="h-10 bg-slate-100 rounded-lg" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden animate-pulse">
+        <div className="h-20 bg-slate-100" />
+        <div className="p-4 space-y-3">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="h-16 bg-slate-50 rounded-xl" />
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+/* ─────────────────────────────────────────────
+   FILTER SELECT COMPONENT
+───────────────────────────────────────────── */
+const FilterSelect = ({ label, value, options, onChange, disabled, placeholder, icon: Icon }) => (
+  <div className="space-y-1.5">
+    <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+      {Icon && <Icon size={11} />}
+      {label}
+    </label>
+    <select
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none transition-all duration-200 disabled:bg-slate-50 disabled:text-slate-400 bg-white"
+    >
+      <option value="">{placeholder}</option>
+      {options.map(opt => (
+        <option key={opt._id} value={opt._id}>
+          {opt.code || opt.codeECUE || opt.codeUE} - {opt.nom}
+        </option>
+      ))}
+    </select>
+  </div>
+);
+
+/* ─────────────────────────────────────────────
+   STUDENT ROW COMPONENT
+───────────────────────────────────────────── */
+const StudentRow = ({ student, noteData, onNoteChange, onPublish, loading }) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [localNote, setLocalNote] = useState(noteData?.valeur || '');
+  const [localComment, setLocalComment] = useState(noteData?.commentaire || '');
+  
+  const handleSave = () => {
+    if (localNote && (localNote < 0 || localNote > 20)) {
+      toast.error('La note doit être comprise entre 0 et 20');
+      return;
+    }
+    onNoteChange(student._id, 'valeur', localNote);
+    onNoteChange(student._id, 'commentaire', localComment);
+    onPublish(student._id);
+    setIsEditing(false);
+  };
+  
+  const noteValue = isEditing ? localNote : (noteData?.valeur || '');
+  const displayNote = noteValue ? parseFloat(noteValue).toFixed(1) : '—';
+  
+  return (
+    <tr className="group hover:bg-slate-50/80 transition-all duration-200 border-b border-slate-100">
+      {/* Étudiant */}
+      <td className="py-3 px-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-md shrink-0">
+            {student.prenom?.[0]}{student.nom?.[0]}
+          </div>
+          <div>
+            <p className="font-semibold text-slate-800 text-sm">
+              {student.prenom} {student.nom}
+            </p>
+            <p className="text-[10px] text-slate-400">{student.email}</p>
+          </div>
+        </div>
+      </td>
+      
+      {/* Note */}
+      <td className="py-3 px-4 text-center">
+        {isEditing ? (
+          <input
+            type="number"
+            step="0.5"
+            min="0"
+            max="20"
+            value={localNote}
+            onChange={(e) => setLocalNote(e.target.value)}
+            className="w-24 px-2 py-1 text-center border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-sm font-semibold"
+            placeholder="–"
+            autoFocus
+          />
+        ) : (
+          <div className="flex flex-col items-center">
+            <span className={`text-lg font-black ${getNoteColor(noteValue)}`}>
+              {displayNote}
+            </span>
+            {noteData?.publie && (
+              <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-600 mt-0.5">
+                <FiCheckCircle size={8} />
+                Publiée
+              </span>
+            )}
+          </div>
+        )}
+      </td>
+      
+      {/* Commentaire */}
+      <td className="py-3 px-4">
+        {isEditing ? (
+          <input
+            type="text"
+            value={localComment}
+            onChange={(e) => setLocalComment(e.target.value)}
+            placeholder="Commentaire..."
+            className="w-full px-2 py-1 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-xs"
+          />
+        ) : (
+          <p className="text-xs text-slate-500 truncate max-w-[200px]">
+            {noteData?.commentaire || '—'}
+          </p>
+        )}
+      </td>
+      
+      {/* Action */}
+      <td className="py-3 px-4 text-center">
+        {isEditing ? (
+          <div className="flex items-center justify-center gap-2">
+            <button
+              onClick={() => setIsEditing(false)}
+              className="px-3 py-1.5 border border-slate-200 text-slate-600 rounded-lg text-[11px] font-semibold hover:bg-slate-100 transition-all"
+            >
+              Annuler
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={loading}
+              className="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-500 text-white rounded-lg text-[11px] font-bold hover:shadow-md transition-all flex items-center gap-1"
+            >
+              {loading ? <FiRefreshCw size={10} className="animate-spin" /> : <FiSave size={10} />}
+              Publier
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => setIsEditing(true)}
+            className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-[11px] font-semibold hover:bg-blue-100 hover:text-blue-700 transition-all flex items-center gap-1 mx-auto"
+          >
+            <FiEdit2 size={10} />
+            {noteData?.publie ? 'Modifier' : 'Noter'}
+          </button>
+        )}
+      </td>
+    </tr>
+  );
+};
+
+/* ─────────────────────────────────────────────
+   EMPTY STATE
+───────────────────────────────────────────── */
+const EmptyState = ({ title, message, icon: Icon }) => (
+  <div className="py-16 flex flex-col items-center text-center px-8">
+    <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center mb-5">
+      <Icon size={32} className="text-slate-300" />
+    </div>
+    <h3 className="font-bold text-slate-700 text-lg mb-2">{title}</h3>
+    <p className="text-sm text-slate-400 max-w-md leading-relaxed">{message}</p>
+  </div>
+);
+
+/* ─────────────────────────────────────────────
+   MAIN PAGE
+───────────────────────────────────────────── */
 const PublierNotes = () => {
   const [filieres, setFilieres] = useState([]);
   const [niveaux, setNiveaux] = useState([]);
@@ -11,6 +243,7 @@ const PublierNotes = () => {
   const [etudiants, setEtudiants] = useState([]);
   const [notesExistantes, setNotesExistantes] = useState({});
   const [loading, setLoading] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [selectedFiliere, setSelectedFiliere] = useState('');
   const [selectedNiveau, setSelectedNiveau] = useState('');
   const [selectedUE, setSelectedUE] = useState('');
@@ -92,13 +325,13 @@ const PublierNotes = () => {
           notesMap[etudiantId] = {
             valeur: note.valeur,
             commentaire: note.commentaire || '',
-            noteId: note._id
+            noteId: note._id,
+            publie: true
           };
         }
       });
       setNotesExistantes(notesMap);
       
-      // Initialiser les notes avec les valeurs existantes
       const initialNotes = {};
       etudiantsList.forEach(etd => {
         const existing = notesMap[etd._id];
@@ -245,18 +478,17 @@ const PublierNotes = () => {
       return;
     }
     
+    setPublishing(true);
     try {
       const etudiant = etudiants.find(e => e._id === etudiantId);
       
       if (note.noteId) {
-        // Modifier la note existante
         await api.put(`/notes/${note.noteId}`, {
           valeur: noteValue,
           commentaire: note.commentaire || ''
         });
         toast.success(`Note modifiée pour ${etudiant?.prenom} ${etudiant?.nom}`);
       } else {
-        // Créer une nouvelle note
         await api.post('/notes', {
           etudiant: etudiantId,
           evaluation: selectedEvaluation,
@@ -268,15 +500,16 @@ const PublierNotes = () => {
       
       setNotes(prev => ({
         ...prev,
-        [etudiantId]: { ...prev[etudiantId], publie: true, noteId: note.noteId || 'new' }
+        [etudiantId]: { ...prev[etudiantId], publie: true }
       }));
       
-      // Recharger les notes existantes
       await fetchNotesExistantes(selectedEvaluation, etudiants);
       
     } catch (error) {
       console.error('Erreur publication:', error);
       toast.error(error.response?.data?.message || 'Erreur lors de la publication');
+    } finally {
+      setPublishing(false);
     }
   };
 
@@ -290,6 +523,7 @@ const PublierNotes = () => {
     let modifiedCount = 0;
     let errorCount = 0;
     
+    setPublishing(true);
     for (const etudiant of etudiants) {
       const note = notes[etudiant._id];
       if (note.valeur && note.valeur !== '') {
@@ -325,219 +559,189 @@ const PublierNotes = () => {
     
     toast.success(`${createdCount} créée(s), ${modifiedCount} modifiée(s), ${errorCount} erreur(s)`);
     await fetchNotesExistantes(selectedEvaluation, etudiants);
+    setPublishing(false);
   };
 
   const selectedECUEData = ecues.find(e => e._id === selectedECUE);
   const selectedEvalData = evaluations.find(e => e._id === selectedEvaluation);
+  const evalTypeConfig = getEvaluationTypeConfig(selectedEvalData?.type);
 
-  if (loading && etudiants.length === 0) {
-    return (
-      <div className="p-6">
-        <div className="animate-pulse space-y-4">
-          <div className="h-10 bg-slate-200 rounded w-1/4"></div>
-          <div className="h-64 bg-slate-100 rounded-xl"></div>
-        </div>
-      </div>
-    );
+  if (loading && etudiants.length === 0 && selectedECUE) {
+    return <SkeletonLoader />;
   }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-800">⭐ Publier les notes</h1>
-        <p className="text-slate-500 text-sm mt-1">Saisissez, publiez et modifiez les notes des étudiants</p>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100/50 p-4 sm:p-6 lg:p-8">
+      <div className="max-w-7xl mx-auto space-y-6">
 
-      {/* Filtres */}
-      <div className="bg-white rounded-xl border shadow-sm p-5 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">Filière</label>
-            <select
-              value={selectedFiliere}
-              onChange={handleFiliereChange}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-            >
-              <option value="">Sélectionner une filière</option>
-              {filieres.map(f => (
-                <option key={f._id} value={f._id}>{f.code} - {f.nom}</option>
-              ))}
-            </select>
+        {/* Header */}
+        <div className="flex flex-wrap justify-between items-start gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <div className="w-1 h-8 bg-gradient-to-b from-blue-600 to-blue-400 rounded-full" />
+              <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+                Publier les notes
+              </h1>
+            </div>
+            <p className="text-sm text-slate-500 font-medium ml-3">
+              Saisissez, publiez et modifiez les notes des étudiants
+            </p>
           </div>
-          
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">Niveau</label>
-            <select
+        </div>
+
+        {/* Filtres */}
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-lg shadow-slate-100/50 p-5">
+          <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">
+            <FiFilter size={14} className="text-slate-400" />
+            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Filtres de sélection</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <FilterSelect
+              label="Filière"
+              value={selectedFiliere}
+              options={filieres}
+              onChange={handleFiliereChange}
+              placeholder="Sélectionner une filière"
+              icon={FiGrid}
+            />
+            <FilterSelect
+              label="Niveau"
               value={selectedNiveau}
+              options={niveaux}
               onChange={handleNiveauChange}
               disabled={!selectedFiliere}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-slate-100"
-            >
-              <option value="">Sélectionner un niveau</option>
-              {niveaux.map(n => (
-                <option key={n._id} value={n._id}>{n.nom}</option>
-              ))}
-            </select>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">UE</label>
-            <select
+              placeholder="Sélectionner un niveau"
+              icon={FiLayers}
+            />
+            <FilterSelect
+              label="UE"
               value={selectedUE}
+              options={ues}
               onChange={handleUEChange}
               disabled={!selectedNiveau}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-slate-100"
-            >
-              <option value="">Sélectionner une UE</option>
-              {ues.map(u => (
-                <option key={u._id} value={u._id}>{u.codeUE} - {u.nom}</option>
-              ))}
-            </select>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">Module (ECUE)</label>
-            <select
+              placeholder="Sélectionner une UE"
+              icon={FiBook}
+            />
+            <FilterSelect
+              label="Module ECUE"
               value={selectedECUE}
+              options={ecues}
               onChange={handleECUEChange}
               disabled={!selectedUE}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-slate-100"
-            >
-              <option value="">Sélectionner un module</option>
-              {ecues.map(e => (
-                <option key={e._id} value={e._id}>{e.codeECUE} - {e.nom}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">Évaluation</label>
-            <select
+              placeholder="Sélectionner un module"
+              icon={FiFileText}
+            />
+            <FilterSelect
+              label="Évaluation"
               value={selectedEvaluation}
+              options={evaluations}
               onChange={handleEvaluationChange}
               disabled={!selectedECUE || evaluations.length === 0}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-slate-100"
-            >
-              <option value="">Sélectionner une évaluation</option>
-              {evaluations.map(e => (
-                <option key={e._id} value={e._id}>
-                  {e.titre} ({e.type}) - Coeff: {e.coefficient}
-                </option>
-              ))}
-            </select>
-            {selectedECUE && evaluations.length === 0 && (
-              <p className="text-xs text-red-500 mt-1">
-                ⚠️ Aucune évaluation. Créez d'abord une évaluation.
-              </p>
-            )}
+              placeholder="Sélectionner une évaluation"
+              icon={FiAward}
+            />
           </div>
-        </div>
-      </div>
-
-      {/* Liste des étudiants */}
-      {selectedECUE && selectedEvaluation && etudiants.length > 0 && (
-        <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
-          <div className="p-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex justify-between items-center">
-            <div>
-              <h2 className="font-bold text-lg">{selectedECUEData?.codeECUE} - {selectedECUEData?.nom}</h2>
-              <p className="text-sm text-blue-100 mt-0.5">
-                {selectedEvalData?.titre} ({selectedEvalData?.type}) - Coefficient: {selectedEvalData?.coefficient}
+          {selectedECUE && evaluations.length === 0 && (
+            <div className="mt-3 flex items-center gap-2 text-amber-600 bg-amber-50 p-2 rounded-lg">
+              <FiAlertCircle size={12} />
+              <p className="text-[11px] font-medium">
+                Aucune évaluation trouvée. Veuillez d'abord créer une évaluation pour ce module.
               </p>
-              <p className="text-xs text-blue-100">{etudiants.length} étudiant(s)</p>
             </div>
-            <button
-              onClick={handlePublishAll}
-              className="px-4 py-2 bg-white text-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition"
-            >
-              📤 Publier/Modifier toutes
-            </button>
-          </div>
-          
-          <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
-            <table className="w-full">
-              <thead className="sticky top-0 bg-white">
-                <tr className="bg-slate-50 border-b">
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Étudiant</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Email</th>
-                  <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Note /20</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Commentaire</th>
-                  <th className="text-center py-3 px-4 text-xs font-semibold text-slate-500 uppercase">Action</th>
-                 </tr>
-              </thead>
-              <tbody className="divide-y">
-                {loading ? (
-                  <tr>
-                    <td colSpan="5" className="text-center py-12">
-                      <div className="animate-pulse">Chargement des étudiants...</div>
-                    </td>
-                  </tr>
-                ) : etudiants.length === 0 ? (
-                  <tr>
-                    <td colSpan="5" className="text-center py-12 text-slate-400">
-                      Aucun étudiant trouvé pour ce module
-                    </td>
-                  </tr>
-                ) : (
-                  etudiants.map(etudiant => {
-                    const noteData = notes[etudiant._id] || { valeur: '', commentaire: '', publie: false };
-                    return (
-                      <tr key={etudiant._id} className="hover:bg-slate-50 transition">
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-xs">
-                              {etudiant.prenom?.[0]}{etudiant.nom?.[0]}
-                            </div>
-                            <div>
-                              <p className="font-semibold text-slate-800 text-sm">
-                                {etudiant.prenom} {etudiant.nom}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <p className="text-sm text-slate-600">{etudiant.email}</p>
-                        </td>
-                        <td className="py-3 px-4 text-center">
-                          <input
-                            type="number"
-                            step="0.5"
-                            min="0"
-                            max="20"
-                            value={noteData.valeur || ''}
-                            onChange={(e) => handleNoteChange(etudiant._id, 'valeur', e.target.value)}
-                            className="w-20 px-2 py-1 text-center border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                            placeholder="–"
-                          />
-                          {noteData.publie && (
-                            <span className="ml-2 text-xs text-green-600">✓ Publiée</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          <input
-                            type="text"
-                            value={noteData.commentaire || ''}
-                            onChange={(e) => handleNoteChange(etudiant._id, 'commentaire', e.target.value)}
-                            placeholder="Commentaire (optionnel)"
-                            className="w-full px-2 py-1 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"
-                          />
-                        </td>
-                        <td className="py-3 px-4 text-center">
-                          <button
-                            onClick={() => handlePublishNote(etudiant._id)}
-                            className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition"
-                          >
-                            {noteData.publie ? '✏️ Modifier' : '📤 Publier'}
-                          </button>
-                        </td>
-                       </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+          )}
         </div>
-      )}
+
+        {/* Liste des étudiants */}
+        {selectedECUE && selectedEvaluation && (
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-lg shadow-slate-100/50 overflow-hidden">
+            {/* En-tête */}
+            <div className="p-5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
+              <div className="flex flex-wrap justify-between items-start gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <FiFileText size={14} className="text-white/80" />
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">Module & Évaluation</p>
+                  </div>
+                  <h2 className="text-lg font-bold">{selectedECUEData?.codeECUE} - {selectedECUEData?.nom}</h2>
+                  <div className="flex flex-wrap items-center gap-3 mt-2">
+                    <span className="flex items-center gap-1 text-sm">
+                      <FiStar size={12} className="text-white/80" />
+                      {selectedEvalData?.titre}
+                    </span>
+                    <span className="w-1 h-1 bg-white/40 rounded-full" />
+                    <span className={`flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-${evalTypeConfig.color}-500/20 text-white`}>
+                      {evalTypeConfig.label}
+                    </span>
+                    <span className="w-1 h-1 bg-white/40 rounded-full" />
+                    <span className="flex items-center gap-1 text-[11px]">
+                      <FiAward size={10} />
+                      Coeff {selectedEvalData?.coefficient}
+                    </span>
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  <button
+                    onClick={handlePublishAll}
+                    disabled={publishing || etudiants.length === 0}
+                    className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-xl text-sm font-semibold transition-all duration-200 disabled:opacity-50"
+                  >
+                    {publishing ? <FiRefreshCw size={14} className="animate-spin" /> : <FiSend size={14} />}
+                    Publier/Modifier toutes
+                  </button>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-white/20">
+                <div className="flex items-center gap-2 text-sm">
+                  <FiUsers size={14} className="text-white/80" />
+                  <span>{etudiants.length} étudiant{etudiants.length > 1 ? 's' : ''}</span>
+                </div>
+              </div>
+            </div>
+            
+            {/* Tableau des notes */}
+            <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
+              {etudiants.length === 0 ? (
+                <EmptyState 
+                  icon={FiUsers}
+                  title="Aucun étudiant"
+                  message="Aucun étudiant n'est inscrit dans ce module"
+                />
+              ) : (
+                <table className="w-full">
+                  <thead className="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10">
+                    <tr className="border-b border-slate-200">
+                      <th className="text-left py-3.5 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                        Étudiant
+                      </th>
+                      <th className="text-center py-3.5 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider w-32">
+                        Note /20
+                      </th>
+                      <th className="text-left py-3.5 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                        Commentaire
+                      </th>
+                      <th className="text-center py-3.5 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider w-36">
+                        Action
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {etudiants.map(etudiant => (
+                      <StudentRow
+                        key={etudiant._id}
+                        student={etudiant}
+                        noteData={notes[etudiant._id]}
+                        onNoteChange={handleNoteChange}
+                        onPublish={handlePublishNote}
+                        loading={publishing}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
