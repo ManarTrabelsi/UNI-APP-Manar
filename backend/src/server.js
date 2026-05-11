@@ -27,8 +27,43 @@ const emploiDuTempsRoutes = require("./routes/emploiDuTemps.routes"); // ← NOU
 const assignmentRoutes = require("./routes/assignment.routes");
 const dashboardRoutes = require("./routes/dashboard.routes");
 const enseignantRoutes = require("./routes/enseignant.routes");
+const etudiantRoutes = require("./routes/etudiant.routes");
+const certificateRoutes = require("./routes/certificate.routes");
+const publicRoutes = require("./routes/public.routes");
+const messageRoutes = require("./routes/message.routes");
+const scolariteRoutes = require("./routes/scolarite.routes");
+const notificationRoutes = require("./routes/notification.routes");
 
 const app = express();
+const http = require('http');
+const server = http.createServer(app);
+const { Server } = require('socket.io');
+
+// Configuration Socket.IO
+const io = new Server(server, {
+  cors: {
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    credentials: true,
+  }
+});
+
+// Stocker io dans app pour y accéder dans les contrôleurs
+app.set('io', io);
+
+// Gestion des connexions Socket.IO
+io.on('connection', (socket) => {
+  console.log('✅ Client connecté:', socket.id);
+
+  // Rejoindre une room basée sur l'ID utilisateur
+  socket.on('join', (userId) => {
+    socket.join(userId);
+    console.log(`👤 Utilisateur ${userId} a rejoint sa room`);
+  });
+
+  socket.on('disconnect', () => {
+    console.log('❌ Client déconnecté:', socket.id);
+  });
+});
 
 // ── Middlewares ──
 app.use(cors({
@@ -64,6 +99,12 @@ app.use("/api/emploi-du-temps", emploiDuTempsRoutes); // ← NOUVEAU
 app.use("/api/assignments", assignmentRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/enseignant", enseignantRoutes);
+app.use("/api/etudiant", etudiantRoutes);
+app.use("/api/certificates", certificateRoutes);
+app.use("/api/public", publicRoutes);
+app.use("/api/messages", messageRoutes);
+app.use("/api/scolarite", scolariteRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // ── Route de santé ──
 app.get("/", (req, res) => {
@@ -102,7 +143,8 @@ mongoose
 
 // ── Démarrage ──
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`🚀 Serveur démarré sur http://localhost:${PORT}`);
   console.log(`📝 Mode: ${process.env.NODE_ENV || "development"}`);
+  console.log(`🔌 Socket.IO activé`);
 });

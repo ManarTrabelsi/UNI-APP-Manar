@@ -6,6 +6,8 @@ const api = axios.create({
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
+    'Cache-Control': 'no-cache',
+    'Pragma': 'no-cache'
   },
 });
 
@@ -15,25 +17,36 @@ api.interceptors.request.use(
     const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      console.log('🔑 Token envoyé:', token.substring(0, 20) + '...');
+    } else {
+      console.warn('⚠️ Aucun token trouvé dans localStorage');
     }
+    console.log('📤 Requête:', config.method.toUpperCase(), config.url);
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => {
+    console.error('❌ Erreur intercepteur request:', error);
+    return Promise.reject(error);
+  }
 );
 
-// Intercepteur pour gérer les erreurs 401 (token expiré)
-// ⚠️ IMPORTANT : Ne pas rediriger pour la route /auth/connexion
+// Intercepteur pour gérer les réponses et erreurs
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    console.log('📥 Réponse:', response.config.url, 'Status:', response.status);
+    console.log('📦 Données reçues:', response.data);
+    return response;
+  },
   (error) => {
+    console.error('❌ Erreur réponse:', error.config?.url, error.response?.status);
+    
     // Vérifier si c'est une erreur 401
     if (error.response?.status === 401) {
       const url = error.config?.url || '';
-      // Ne pas rediriger si c'est la requête de connexion
       const isLoginRequest = url.includes('/auth/connexion');
       
       if (!isLoginRequest) {
-        // Seulement pour les requêtes protégées (hors login)
+        console.warn('🚪 Token invalide ou expiré, redirection vers login');
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         window.location.href = '/login';

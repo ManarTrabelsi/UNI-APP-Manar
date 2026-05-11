@@ -66,9 +66,11 @@ exports.getEtudiantDashboard = async (req, res) => {
     
     // 3. Récupérer les ECUE de l'étudiant
     const niveauId = inscription.groupe.niveau._id;
-    const ues = await ECUE.find({}).populate("ue");
-    const ecuesDuNiveau = ues.filter(e => e.ue?.niveau?.toString() === niveauId.toString());
-    const ecueIds = ecuesDuNiveau.map(e => e._id);
+    const UE = require("../models/UE");
+    const ues = await UE.find({ niveau: niveauId, actif: true });
+    const ueIds = ues.map(u => u._id);
+    const ecues = await ECUE.find({ ue: { $in: ueIds }, actif: true });
+    const ecueIds = ecues.map(e => e._id);
     
     // 4. Récupérer les devoirs urgents (deadline < 48h et non rendus)
     const maintenant = new Date();

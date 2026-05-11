@@ -27,6 +27,18 @@ exports.creerAssignment = async (req, res) => {
       fichierConsigne: req.file ? `/uploads/assignments/${req.file.filename}` : null,
     });
 
+    await assignment.populate("ecue", "codeECUE nom");
+    await assignment.populate("enseignant", "nom prenom");
+
+    // 🔔 Envoyer notification aux étudiants
+    const { notifierNouveauDevoir } = require("../services/notification.service");
+    const io = req.app?.get("io");
+    if (io) {
+      notifierNouveauDevoir(io, assignment).catch(err => 
+        console.error("Erreur notification devoir:", err)
+      );
+    }
+
     res.status(201).json({
       success: true,
       message: "Devoir créé avec succès",
@@ -59,13 +71,17 @@ exports.mesAssignments = async (req, res) => {
       });
     }
 
-    // Récupérer tous les ECUE du niveau de l'étudiant
-    const ecues = await ECUE.find({ actif: true }).populate("ue");
-    
-    // Filtrer les ECUE qui appartiennent au niveau de l'étudiant
+    // Récupérer le niveau de l'étudiant
     const niveauId = inscription.groupe.niveau._id;
-    const ecuesDuNiveau = ecues.filter(e => e.ue?.niveau?.toString() === niveauId.toString());
-    const ecueIds = ecuesDuNiveau.map(e => e._id);
+    
+    // Récupérer toutes les UE du niveau
+    const UE = require("../models/UE");
+    const ues = await UE.find({ niveau: niveauId, actif: true });
+    const ueIds = ues.map(u => u._id);
+    
+    // Récupérer tous les ECUE de ces UE
+    const ecues = await ECUE.find({ ue: { $in: ueIds }, actif: true });
+    const ecueIds = ecues.map(e => e._id);
 
     // Récupérer tous les devoirs de ces ECUE
     const assignments = await Assignment.find({

@@ -17,13 +17,13 @@ const enseignementSchema = new mongoose.Schema(
     groupe: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Groupe",
-      required: [true, "Le groupe est requis"],
+      required: false, // Optionnel pour affectation simple
       index: true,
     },
     semestre: {
       type: String,
       enum: ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10"],
-      required: [true, "Le semestre est requis"],
+      required: false, // Optionnel pour affectation simple
       index: true,
     },
     anneeUniversitaire: {
@@ -43,9 +43,9 @@ const enseignementSchema = new mongoose.Schema(
   }
 );
 
-// Index composé unique
+// Index composé unique (sans groupe et semestre pour permettre affectation simple)
 enseignementSchema.index(
-  { enseignant: 1, ecue: 1, groupe: 1, semestre: 1, anneeUniversitaire: 1 },
+  { enseignant: 1, ecue: 1, anneeUniversitaire: 1 },
   { unique: true }
 );
 

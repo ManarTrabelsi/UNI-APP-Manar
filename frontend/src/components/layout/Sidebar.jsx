@@ -4,7 +4,7 @@ import {
   FiFileText, FiUsers, FiBarChart2, FiLogOut,
   FiBookOpen, FiRss, FiCalendar, FiBook,
   FiStar, FiTrendingUp, FiGrid, FiAward, FiLayers,
-  FiHome, FiSettings, FiPieChart, FiMenu, FiX,FiUpload
+  FiHome, FiSettings, FiPieChart, FiMenu, FiX, FiUpload, FiFile
 } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 
@@ -32,9 +32,8 @@ const Sidebar = () => {
     { to: '/admin/niveaux', icon: FiGrid, label: 'Niveaux' },
     { to: '/admin/groupes', icon: FiUsers, label: 'Groupes' },
     { to: '/admin/ues', icon: FiBook, label: 'Unités d\'enseignement' },
-    { to: '/admin/ecues', icon: FiBookOpen, label: 'Modules (ECUE)' },
     { to: '/admin/inscriptions', icon: FiAward, label: 'Inscriptions' },
-    { to: '/admin/demandes', icon: FiFileText, label: 'Traiter les demandes' },
+    { to: '/admin/certificats', icon: FiFile, label: 'Certificats' },
     { to: '/admin/actualites', icon: FiRss, label: 'Actualités' },
   ];
 
@@ -45,6 +44,7 @@ const scolariteItems = [
   { to: '/scolarite/demandes', icon: FiFileText, label: ' Traiter les demandes' },
   { to: '/scolarite/inscriptions', icon: FiAward, label: ' Gérer inscriptions' },
   { to: '/scolarite/notes', icon: FiStar, label: ' Publier les notes' },
+  { to: '/scolarite/certificats', icon: FiFile, label: ' Certificats' },
   { to: '/scolarite/actualites', icon: FiRss, label: ' Actualités' },
 ];
 
@@ -52,20 +52,21 @@ const scolariteItems = [
   const enseignantItems = [
   { to: '/enseignant/dashboard', icon: FiBarChart2, label: 'Tableau de bord' },
   { to: '/enseignant/mes-modules', icon: FiBookOpen, label: 'Mes modules' },
+  { to: '/enseignant/messagerie', icon: FiRss, label: 'Messagerie' },
   { to: '/enseignant/devoirs/creer', icon: FiFileText, label: 'Créer devoir' },
   { to: '/enseignant/devoirs/noter', icon: FiStar, label: 'Noter devoirs' },
   { to: '/enseignant/cours/deposer', icon: FiUpload, label: 'Déposer cours' },
   ];
 
-  // ========== MENU ÉTUDIANT ========== (complet)
+  // ========== MENU ÉTUDIANT ========== (simplifié)
   const etudiantItems = [
     { to: '/etudiant/dashboard', icon: FiBarChart2, label: 'Mon tableau de bord' },
     { to: '/etudiant/cours', icon: FiBookOpen, label: 'Mes cours en ligne' },
     { to: '/etudiant/emploi-du-temps', icon: FiCalendar, label: 'Emploi du temps' },
-      { to: '/etudiant/notes', icon: FiStar, label: 'Mes notes' },  // ← AJOUTER CETTE LIGNE
-
+    { to: '/etudiant/notes', icon: FiStar, label: 'Mes notes' },
+    { to: '/etudiant/messagerie', icon: FiRss, label: 'Messages' },
     { to: '/etudiant/actualites', icon: FiRss, label: 'Actualités' },
-    { to: '/etudiant/mes-demandes', icon: FiFileText, label: 'Mes demandes' },
+    { to: '/etudiant/certificats', icon: FiFile, label: 'Mes certificats' },
     { to: '/etudiant/devoirs', icon: FiFileText, label: 'Devoirs' }
   ];
 

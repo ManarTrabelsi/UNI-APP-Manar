@@ -4,6 +4,77 @@ const { proteger, autoriser } = require("../middleware/auth.middleware");
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 
+// ========== POST créer un utilisateur ==========
+router.post("/", proteger, autoriser("admin"), async (req, res) => {
+  try {
+    console.log('📝 Création utilisateur - Données reçues:', req.body);
+    
+    const { nom, prenom, email, motDePasse, role, telephone, adresse } = req.body;
+    
+    // Validation
+    if (!nom || !prenom || !email || !motDePasse || !role) {
+      console.log('❌ Validation échouée - Champs manquants');
+      return res.status(400).json({ 
+        success: false, 
+        message: "Tous les champs obligatoires doivent être remplis" 
+      });
+    }
+    
+    // Vérifier si l'email existe déjà
+    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    if (existingUser) {
+      console.log('❌ Email déjà utilisé:', email);
+      return res.status(400).json({ 
+        success: false, 
+        message: "Cet email est déjà utilisé" 
+      });
+    }
+    
+    // Créer l'utilisateur (le middleware pre('save') va hasher le mot de passe automatiquement)
+    console.log('💾 Création de l\'utilisateur en base...');
+    
+    // Préparer les données utilisateur (ne pas inclure les champs vides)
+    const userData = {
+      nom,
+      prenom,
+      email: email.toLowerCase(),
+      motDePasse, // Ne pas hasher ici, le middleware le fera
+      role,
+      actif: true,
+      dateInscription: new Date()
+    };
+    
+    // Ajouter les champs optionnels seulement s'ils sont fournis
+    if (telephone) userData.telephone = telephone;
+    if (adresse) userData.adresse = adresse;
+    
+    const user = await User.create(userData);
+    
+    console.log('✅ Utilisateur créé avec succès:', {
+      id: user._id,
+      email: user.email,
+      role: user.role
+    });
+    
+    // Vérifier que l'utilisateur existe bien en base
+    const verification = await User.findById(user._id);
+    console.log('🔍 Vérification en base:', verification ? 'OK ✅' : 'ÉCHEC ❌');
+    
+    // Retourner l'utilisateur créé (sans le mot de passe)
+    const userResponse = user.toObject();
+    delete userResponse.motDePasse;
+    
+    res.status(201).json({ 
+      success: true, 
+      message: "Utilisateur créé avec succès",
+      user: userResponse
+    });
+  } catch (error) {
+    console.error('❌ Erreur POST /users:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // ========== GET tous les utilisateurs ==========
 router.get("/", proteger, autoriser("admin", "scolarite"), async (req, res) => {
   try {
@@ -104,17 +175,14 @@ router.patch("/:id/password", proteger, autoriser("admin"), async (req, res) => 
       return res.status(400).json({ success: false, message: "Mot de passe minimum 6 caractères" });
     }
     
-    const hashedPassword = await bcrypt.hash(motDePasse, 12);
-    
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
-      { motDePasse: hashedPassword },
-      { new: true }
-    );
-    
+    const user = await User.findById(req.params.id);
     if (!user) {
       return res.status(404).json({ success: false, message: "Utilisateur non trouvé" });
     }
+    
+    // Modifier le mot de passe et sauvegarder (le middleware pre('save') va le hasher)
+    user.motDePasse = motDePasse;
+    await user.save();
     
     res.json({ success: true, message: "Mot de passe modifié" });
   } catch (error) {

@@ -262,6 +262,15 @@ router.post(
       await cours.populate("enseignant", "nom prenom");
       await cours.populate("ecue", "codeECUE nom");
 
+      // 🔔 Envoyer notification aux étudiants
+      const { notifierNouveauCours } = require("../services/notification.service");
+      const io = req.app.get("io");
+      if (io) {
+        notifierNouveauCours(io, cours).catch(err => 
+          console.error("Erreur notification cours:", err)
+        );
+      }
+
       res.status(201).json({ success: true, message: "Cours déposé", cours });
     } catch (error) {
       res.status(500).json({ success: false, message: error.message });

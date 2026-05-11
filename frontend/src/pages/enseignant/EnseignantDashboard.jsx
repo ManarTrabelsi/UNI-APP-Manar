@@ -246,27 +246,51 @@ const EnseignantDashboard = () => {
 
   const fetchDashboardData = async () => {
     setLoading(true);
+    console.log('🔄 Début chargement dashboard...');
+    
     try {
+      // 1. Charger les modules
+      console.log('📚 Chargement des modules...');
       const modulesRes = await api.get('/enseignant/mes-modules');
+      console.log('✅ Réponse modules:', modulesRes);
+      
       let modulesData = [];
+      
+      // Gérer différents formats de réponse
       if (Array.isArray(modulesRes.data)) {
+        console.log('📦 Format: Array direct');
         modulesData = modulesRes.data;
       } else if (modulesRes.data && modulesRes.data.data && Array.isArray(modulesRes.data.data)) {
+        console.log('📦 Format: {data: [...]}');
         modulesData = modulesRes.data.data;
+      } else if (modulesRes.data && modulesRes.data.modules && Array.isArray(modulesRes.data.modules)) {
+        console.log('📦 Format: {modules: [...]}');
+        modulesData = modulesRes.data.modules;
+      } else {
+        console.warn('⚠️ Format de réponse inattendu:', modulesRes.data);
       }
+      
+      console.log('📚 Modules chargés:', modulesData.length, modulesData);
       setModules(modulesData);
 
+      // 2. Charger les devoirs
+      console.log('📝 Chargement des devoirs...');
       const devoirsRes = await api.get('/assignments/enseignant/mes-devoirs');
-      const devoirs = devoirsRes.data.assignments || [];
+      console.log('✅ Réponse devoirs:', devoirsRes);
+      
+      const devoirs = devoirsRes.data.assignments || devoirsRes.data.data || devoirsRes.data || [];
+      console.log('📝 Devoirs chargés:', devoirs.length);
       
       let aNoterCount = 0;
       const devoirsAvecSoumissions = [];
       
+      // 3. Charger les soumissions pour chaque devoir
       for (const devoir of devoirs) {
         try {
           const soumissionsRes = await api.get(`/assignments/${devoir._id}/soumissions`);
-          const soumissions = soumissionsRes.data.soumissions || [];
+          const soumissions = soumissionsRes.data.soumissions || soumissionsRes.data.data || soumissionsRes.data || [];
           const nonNotes = soumissions.filter(s => s.statut !== 'graded' && s.statut !== 'pending');
+          
           if (nonNotes.length > 0) {
             aNoterCount += nonNotes.length;
             devoirsAvecSoumissions.push({
@@ -276,29 +300,35 @@ const EnseignantDashboard = () => {
             });
           }
         } catch (e) {
-          console.error('Erreur chargement soumissions:', e);
+          console.error('❌ Erreur chargement soumissions pour devoir', devoir._id, ':', e);
         }
       }
       
+      console.log('⭐ Devoirs à noter:', aNoterCount);
       setDevoirsANoter(devoirsAvecSoumissions.slice(0, 5));
       
-      let totalEtudiants = 0;
-      for (const module of modulesData) {
-        totalEtudiants += 24;
-      }
-
-      setStats({
+      // 4. Calculer les stats
+      let totalEtudiants = modulesData.length * 24; // Estimation
+      
+      const newStats = {
         modules: modulesData.length,
         etudiants: totalEtudiants,
         devoirs: devoirs.length,
         aNoter: aNoterCount
-      });
+      };
+      
+      console.log('📊 Stats calculées:', newStats);
+      setStats(newStats);
+      
+      console.log('✅ Dashboard chargé avec succès');
 
     } catch (error) {
-      console.error('Erreur chargement dashboard:', error);
+      console.error('❌ Erreur chargement dashboard:', error);
+      console.error('Détails:', error.response?.data || error.message);
       toast.error('Impossible de charger le tableau de bord');
     } finally {
       setLoading(false);
+      console.log('🏁 Fin chargement dashboard');
     }
   };
 

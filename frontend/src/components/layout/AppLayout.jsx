@@ -18,7 +18,8 @@ const AppLayout = () => {
       actualites: 'Actualités',
       'mes-demandes': 'Mes demandes',
       devoirs: 'Devoirs',
-      profile: 'Mon profil'
+      profile: 'Mon profil',
+      powerbi: 'Power BI'
     };
     
     return titles[lastSegment] || lastSegment?.charAt(0).toUpperCase() + lastSegment?.slice(1) || 'Accueil';

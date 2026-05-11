@@ -9,6 +9,7 @@
   },
   "type": "commonjs",
   "dependencies": {
+    "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
@@ -22,9 +23,12 @@
     "morgan": "^1.10.1",
     "multer": "^2.1.1",
     "pdfkit": "^0.18.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.3",
     "svg-to-pdfkit": "^0.1.8"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.4.0",
     "nodemon": "^3.1.14"
   }
 }

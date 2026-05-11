@@ -3,20 +3,41 @@ const ECUE = require("../models/ECUE");
 
 exports.mesModules = async (req, res) => {
   try {
+    console.log('📚 [mesModules] Requête reçue');
+    console.log('👤 Enseignant ID:', req.user._id);
+    console.log('👤 Enseignant:', req.user.nom, req.user.prenom);
+    
     const enseignantId = req.user._id;
     
+    // Chercher les enseignements assignés à cet enseignant
     const enseignements = await Enseignement.find({
       enseignant: enseignantId,
       actif: true
     }).populate("ecue");
     
-    const modules = enseignements.map(e => e.ecue).filter(e => e && e.actif === true);
+    console.log('📋 Enseignements assignés:', enseignements.length);
+    
+    // Retourner uniquement les modules assignés
+    const modules = enseignements
+      .map(e => e.ecue)
+      .filter(e => e && e.actif === true);
+    
+    console.log('✅ Modules assignés:', modules.length);
+    console.log('📦 Modules:', modules.map(m => ({ 
+      id: m._id, 
+      code: m.codeECUE, 
+      nom: m.nom 
+    })));
     
     // Renvoyer directement le tableau
-    res.json(modules);
+    res.status(200).json(modules);
   } catch (error) {
-    console.error("Erreur mesModules:", error);
-    res.status(500).json([]);
+    console.error("❌ Erreur mesModules:", error);
+    res.status(500).json({ 
+      success: false, 
+      message: error.message,
+      data: [] 
+    });
   }
 };
 

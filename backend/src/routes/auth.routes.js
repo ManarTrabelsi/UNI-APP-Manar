@@ -69,9 +69,12 @@ router.get("/moi", proteger, async (req, res) => {
 // ========== INSCRIPTION ==========
 router.post("/inscription", async (req, res) => {
   try {
+    console.log('📝 Inscription - Données reçues:', req.body);
+    
     const { nom, prenom, email, motDePasse, role, telephone, cin } = req.body;
     
     if (!nom || !prenom || !email || !motDePasse) {
+      console.log('❌ Validation échouée - Champs manquants');
       return res.status(400).json({ 
         success: false, 
         message: "Tous les champs obligatoires sont requis" 
@@ -79,27 +82,38 @@ router.post("/inscription", async (req, res) => {
     }
     
     // Vérifier si l'utilisateur existe déjà
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email: email.toLowerCase() });
     if (existingUser) {
+      console.log('❌ Email déjà utilisé:', email);
       return res.status(400).json({ 
         success: false, 
         message: "Un compte avec cet email existe déjà" 
       });
     }
     
-    // Hasher le mot de passe
-    const hashedPassword = await bcrypt.hash(motDePasse, 12);
+    console.log('💾 Création de l\'utilisateur...');
     
-    // Créer l'utilisateur
-    const user = await User.create({
+    // Préparer les données utilisateur (ne pas inclure cin si non fourni)
+    const userData = {
       nom,
       prenom,
-      email,
-      motDePasse: hashedPassword,
+      email: email.toLowerCase(),
+      motDePasse, // Ne pas hasher ici, le middleware le fera
       role: role || "etudiant",
-      actif: true,
-      telephone: telephone || null,
-      cin: cin || null
+      actif: true
+    };
+    
+    // Ajouter les champs optionnels seulement s'ils sont fournis
+    if (telephone) userData.telephone = telephone;
+    if (cin) userData.cin = cin;
+    
+    // Créer l'utilisateur (le middleware pre('save') va hasher le mot de passe automatiquement)
+    const user = await User.create(userData);
+    
+    console.log('✅ Utilisateur créé avec succès:', {
+      id: user._id,
+      email: user.email,
+      role: user.role
     });
     
     res.status(201).json({
@@ -114,7 +128,7 @@ router.post("/inscription", async (req, res) => {
       }
     });
   } catch (error) {
-    console.error("Erreur inscription:", error);
+    console.error('❌ Erreur inscription:', error);
     res.status(500).json({ success: false, message: error.message });
   }
 });
